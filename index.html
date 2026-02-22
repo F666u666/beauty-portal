@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEAU — あなただけのスキンケア診断</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0A1628;--navy:#142035;--deep:#1A3354;--mid:#265A8C;
+  --sky:#3D86C4;--ice:#9DC5E8;--mist:#CCDFF2;--frost:#EBF3FB;
+  --bg:#F5F8FC;--pure:#FFFFFF;
+  --gold:#B08D5A;--gold2:#D4AD7A;
+  --text:#18293D;--sub:#4A6A8A;--hint:#7A9AB8;--bdr:#C0D5EC;
+  --warn:#E07050;--ok:#3A9A6A;--amber:#D4900A;
+  /* skin type accent colors */
+  --oily-c:#2E7A5C;--oily-bg:#EAF5EF;
+  --dry-c:#7A4A2A;--dry-bg:#F8F0E8;
+  --combo-c:#2A5A8C;--combo-bg:#EAF0F8;
+  --sensitive-c:#8C3A6A;--sensitive-bg:#F8EAF2;
+  --normal-c:#3A5A2E;--normal-bg:#EEF5EA;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;min-height:100vh}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--ice);border-radius:2px}
+
+/* ━━━ QUIZ SCREEN ━━━ */
+#quizScreen{
+  min-height:100vh;display:flex;flex-direction:column;
+  background:linear-gradient(145deg,#EBF3FB 0%,#F5F8FC 40%,#EDF4F9 100%);
+  position:relative;overflow:hidden;
+}
+#quizScreen::before{
+  content:'';position:absolute;top:-120px;right:-80px;
+  width:480px;height:480px;border-radius:50%;
+  background:radial-gradient(circle,rgba(61,134,196,.07),transparent 65%);
+}
+#quizScreen::after{
+  content:'';position:absolute;bottom:-80px;left:-60px;
+  width:320px;height:320px;border-radius:50%;
+  background:radial-gradient(circle,rgba(176,141,90,.06),transparent 65%);
+}
+
+.quiz-header{
+  padding:28px 36px 0;display:flex;align-items:center;justify-content:space-between;
+  position:relative;z-index:1;
+}
+.quiz-logo{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:var(--deep);letter-spacing:.12em}
+.quiz-logo em{font-style:italic;color:var(--sky);font-weight:300}
+
+.quiz-progress{display:flex;align-items:center;gap:12px}
+.prog-steps{display:flex;gap:6px}
+.prog-dot{width:8px;height:8px;border-radius:50%;background:var(--mist);transition:all .3s}
+.prog-dot.done{background:var(--sky)}
+.prog-dot.active{background:var(--deep);transform:scale(1.25)}
+.prog-label{font-size:11px;color:var(--sub);letter-spacing:.1em}
+
+.quiz-body{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 24px;position:relative;z-index:1;
+}
+
+.quiz-step{display:none;width:100%;max-width:640px;animation:stepIn .45s cubic-bezier(.4,0,.2,1) both}
+.quiz-step.active{display:block}
+@keyframes stepIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+.q-eyebrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.q-eline{width:22px;height:1px;background:var(--gold)}
+.q-etxt{font-size:10px;letter-spacing:.24em;color:var(--gold);text-transform:uppercase}
+
+.q-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(26px,5vw,36px);font-weight:400;color:var(--ink);
+  line-height:1.25;margin-bottom:6px;
+}
+.q-title em{font-style:italic;color:var(--deep)}
+.q-sub{font-size:12px;color:var(--sub);line-height:1.9;margin-bottom:28px;font-weight:300;max-width:480px}
+
+/* choice grids */
+.choice-grid{display:grid;gap:10px}
+.choice-grid.cols2{grid-template-columns:1fr 1fr}
+.choice-grid.cols3{grid-template-columns:repeat(3,1fr)}
+.choice-grid.cols4{grid-template-columns:repeat(4,1fr)}
+
+.choice-btn{
+  background:var(--pure);border:1.5px solid var(--bdr);border-radius:4px;
+  padding:18px 14px;cursor:pointer;transition:all .25s;
+  text-align:left;font-family:'Noto Sans JP',sans-serif;
+  position:relative;overflow:hidden;
+}
+.choice-btn::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--ice),var(--sky));transform:scaleX(0);transition:transform .3s;transform-origin:left}
+.choice-btn:hover::before,.choice-btn.sel::before{transform:scaleX(1)}
+.choice-btn:hover{border-color:var(--ice);box-shadow:0 6px 20px rgba(61,134,196,.1);transform:translateY(-2px)}
+.choice-btn.sel{border-color:var(--sky);background:linear-gradient(135deg,rgba(61,134,196,.05),rgba(26,51,84,.03))}
+.choice-btn.sel .chk-mark{opacity:1}
+.chk-mark{position:absolute;top:10px;right:10px;width:18px;height:18px;background:var(--sky);border-radius:50%;opacity:0;transition:opacity .2s;display:flex;align-items:center;justify-content:center}
+.chk-mark::after{content:'✓';color:#fff;font-size:9px;font-weight:700}
+
+.c-icon{font-size:22px;display:block;margin-bottom:8px}
+.c-ttl{font-size:13px;font-weight:700;color:var(--ink);display:block;margin-bottom:4px}
+.c-sub{font-size:10px;color:var(--sub);line-height:1.65;font-weight:300}
+
+/* concern chips */
+.concern-grid{display:flex;flex-wrap:wrap;gap:8px}
+.concern-chip{
+  padding:9px 16px;border:1.5px solid var(--bdr);border-radius:24px;
+  background:var(--pure);cursor:pointer;transition:all .2s;
+  font-size:12px;color:var(--sub);font-family:'Noto Sans JP',sans-serif;
+  display:flex;align-items:center;gap:6px;
+}
+.concern-chip:hover{border-color:var(--sky);color:var(--deep)}
+.concern-chip.sel{background:var(--deep);border-color:var(--deep);color:var(--pure)}
+
+/* nav buttons */
+.q-nav{display:flex;align-items:center;justify-content:space-between;margin-top:32px}
+.btn-back{
+  padding:10px 20px;background:transparent;border:1px solid var(--bdr);border-radius:3px;
+  font-size:11px;letter-spacing:.12em;color:var(--sub);font-family:'Noto Sans JP',sans-serif;
+  cursor:pointer;transition:all .2s;
+}
+.btn-back:hover{border-color:var(--sky);color:var(--sky)}
+.btn-next{
+  padding:12px 32px;background:var(--deep);color:var(--pure);border:none;border-radius:3px;
+  font-size:11px;letter-spacing:.14em;font-family:'Noto Sans JP',sans-serif;
+  cursor:pointer;transition:all .25s;
+}
+.btn-next:hover{background:var(--mid);transform:translateY(-1px)}
+.btn-next:disabled{background:var(--mist);color:var(--hint);cursor:not-allowed;transform:none}
+.btn-result{
+  padding:14px 40px;background:var(--deep);color:var(--pure);border:none;border-radius:3px;
+  font-size:12px;letter-spacing:.16em;font-family:'Noto Sans JP',sans-serif;
+  cursor:pointer;transition:all .3s;
+}
+.btn-result:hover{background:var(--sky);transform:translateY(-2px);box-shadow:0 8px 24px rgba(61,134,196,.3)}
+
+/* ━━━ RESULT / MAIN SCREEN ━━━ */
+#mainScreen{display:none;min-height:100vh}
+
+/* sticky header */
+.main-header{
+  position:fixed;top:0;left:0;right:0;z-index:300;height:54px;
+  display:flex;align-items:center;justify-content:space-between;padding:0 28px;
+  background:rgba(245,248,252,.94);backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(192,213,236,.35);
+}
+.mh-logo{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--deep);letter-spacing:.1em}
+.mh-logo em{font-style:italic;color:var(--sky);font-weight:300}
+.mh-right{display:flex;align-items:center;gap:14px}
+.mh-profile{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 14px;background:var(--frost);border:1px solid var(--bdr);border-radius:24px;
+  cursor:pointer;transition:all .2s;font-size:11px;color:var(--sub);
+}
+.mh-profile:hover{border-color:var(--sky)}
+.mh-profile .type-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.btn-mylist{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 16px;background:var(--deep);color:var(--pure);
+  border:none;border-radius:2px;font-size:11px;letter-spacing:.12em;
+  font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:background .2s;
+}
+.btn-mylist:hover{background:var(--mid)}
+.mlist-cnt{background:var(--gold);color:#fff;font-size:9px;font-weight:700;min-width:15px;height:15px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+
+/* page tabs */
+.page-nav{
+  position:sticky;top:54px;z-index:200;
+  background:var(--pure);border-bottom:1px solid var(--bdr);
+  padding:0 28px;display:flex;overflow-x:auto;scrollbar-width:none;
+}
+.page-nav::-webkit-scrollbar{display:none}
+.pnav-tab{
+  flex-shrink:0;padding:15px 20px;border:none;background:none;
+  font-size:11px;letter-spacing:.12em;color:var(--sub);cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;border-bottom:2px solid transparent;
+  transition:all .2s;white-space:nowrap;
+}
+.pnav-tab:hover{color:var(--deep)}
+.pnav-tab.active{color:var(--deep);border-bottom-color:var(--deep);font-weight:500}
+
+/* pages */
+.main-page{display:none;padding-top:calc(54px + 47px)}
+.main-page.active{display:block}
+
+/* ━━━ PROFILE BANNER ━━━ */
+.profile-banner{
+  padding:36px 28px 28px;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--deep) 60%,var(--mid) 100%);
+  position:relative;overflow:hidden;
+}
+.pb-deco{
+  position:absolute;top:-60px;right:-60px;width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.05),transparent 65%);
+}
+.pb-inner{position:relative;z-index:1;max-width:900px;margin:0 auto}
+.pb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.pb-greeting{font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.5);margin-bottom:6px}
+.pb-name{
+  font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:400;
+  color:var(--pure);line-height:1.2;margin-bottom:4px;
+}
+.pb-name em{font-style:italic;color:var(--ice)}
+.pb-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.pb-tag{
+  padding:4px 12px;border-radius:2px;font-size:10px;letter-spacing:.1em;
+  background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);
+  border:1px solid rgba(255,255,255,.15);
+}
+.pb-retake{
+  padding:8px 16px;background:transparent;border:1px solid rgba(255,255,255,.25);
+  border-radius:2px;color:rgba(255,255,255,.6);font-size:10px;letter-spacing:.12em;
+  font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.pb-retake:hover{border-color:rgba(255,255,255,.6);color:#fff}
+
+/* skin type warning card */
+.skin-alert{
+  margin-top:20px;padding:14px 16px;border-radius:3px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  display:flex;align-items:flex-start;gap:10px;
+}
+.sa-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.sa-text{font-size:11px;color:rgba(255,255,255,.75);line-height:1.8;font-weight:300}
+.sa-text strong{color:#fff;font-weight:500}
+
+/* ━━━ SECTION COMMON ━━━ */
+.wrap{max-width:900px;margin:0 auto;padding:52px 28px}
+.sec-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:28px;padding-bottom:13px;border-bottom:1px solid var(--bdr)}
+.sec-hd-l{display:flex;align-items:baseline;gap:12px}
+.sec-num{font-family:'Cormorant Garamond',serif;font-size:11px;color:var(--gold);letter-spacing:.2em}
+.sec-ttl{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:400;color:var(--ink)}
+.sec-ttl em{font-style:italic;color:var(--deep)}
+.sec-hint{font-size:10px;color:var(--hint);letter-spacing:.1em}
+
+/* ━━━ ROUTINE TIMELINE ━━━ */
+.routine-sw{display:flex;gap:8px;margin-bottom:24px}
+.rsw-btn{
+  padding:10px 24px;border-radius:2px;border:1px solid var(--bdr);
+  background:transparent;color:var(--sub);font-size:11px;letter-spacing:.12em;
+  font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:all .25s;
+  display:flex;align-items:center;gap:7px;
+}
+.rsw-btn.active{background:var(--deep);color:var(--pure);border-color:var(--deep)}
+.rsw-btn:not(.active):hover{border-color:var(--sky);color:var(--sky)}
+
+.tl{position:relative;padding-left:32px}
+.tl::before{content:'';position:absolute;left:11px;top:28px;bottom:28px;width:1px;background:linear-gradient(to bottom,var(--ice),rgba(157,197,232,.15))}
+
+.tl-step{position:relative;margin-bottom:14px;animation:fadeUp .4s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.tl-dot{
+  position:absolute;left:-27px;top:24px;
+  width:11px;height:11px;border-radius:50%;
+  background:var(--sky);border:2px solid var(--bg);
+  box-shadow:0 0 0 2px var(--ice);
+}
+.tl-dot.opt{background:var(--mist);box-shadow:0 0 0 2px var(--bdr)}
+.tl-dot.warn{background:#E07050;box-shadow:0 0 0 2px rgba(224,112,80,.25)}
+
+.tl-card{
+  background:var(--pure);border:1px solid var(--bdr);border-radius:4px;
+  padding:20px 18px 16px;transition:all .25s;
+}
+.tl-card:hover{border-color:var(--ice);box-shadow:0 6px 22px rgba(61,134,196,.08)}
+
+/* warning/note cards */
+.tl-card.card-warn{border-left:3px solid var(--warn);background:linear-gradient(90deg,rgba(224,112,80,.03),var(--pure))}
+.tl-card.card-ok{border-left:3px solid var(--ok);background:linear-gradient(90deg,rgba(58,154,106,.03),var(--pure))}
+.tl-card.card-caution{border-left:3px solid var(--amber);background:linear-gradient(90deg,rgba(212,144,10,.03),var(--pure))}
+
+.tl-meta{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.tl-step-n{font-family:'Cormorant Garamond',serif;font-size:10px;color:var(--hint);letter-spacing:.15em}
+.badge{font-size:9px;letter-spacing:.09em;padding:2px 8px;border-radius:1px}
+.badge-must{background:rgba(26,51,84,.08);color:var(--deep)}
+.badge-opt{background:rgba(157,197,232,.18);color:var(--sub)}
+.badge-avoid{background:rgba(224,112,80,.1);color:var(--warn)}
+.badge-caution{background:rgba(212,144,10,.1);color:var(--amber)}
+
+.tl-name{font-family:'Noto Serif JP',serif;font-size:15px;font-weight:400;color:var(--ink);margin-bottom:5px}
+.tl-why{font-size:11px;color:var(--sub);line-height:1.85;font-weight:300}
+.tl-science{
+  margin-top:10px;padding:9px 11px;
+  background:var(--frost);border-left:2px solid var(--ice);border-radius:0 2px 2px 0;
+  font-size:10px;color:var(--hint);line-height:1.8;font-weight:300;
+  display:flex;align-items:flex-start;gap:7px;
+}
+.tl-science-ico{font-size:13px;flex-shrink:0;margin-top:1px}
+
+.tl-product{
+  margin-top:12px;padding:11px 13px;background:var(--frost);border-radius:2px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.tl-prod-txt{font-size:12px;color:var(--text);display:flex;align-items:center;gap:6px}
+.tl-prod-ico{font-size:13px}
+.aff-links{display:flex;gap:6px;flex-wrap:wrap}
+.btn-amz{
+  padding:6px 12px;border-radius:2px;border:none;
+  background:#FF9900;color:#fff;font-size:10px;letter-spacing:.07em;
+  cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .2s;
+  text-decoration:none;display:inline-flex;align-items:center;gap:3px;
+}
+.btn-amz:hover{background:#e68900;transform:translateY(-1px)}
+.btn-rkt{
+  padding:6px 12px;border-radius:2px;border:none;
+  background:#BF0000;color:#fff;font-size:10px;letter-spacing:.07em;
+  cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .2s;
+  text-decoration:none;display:inline-flex;align-items:center;gap:3px;
+}
+.btn-rkt:hover{background:#a00000;transform:translateY(-1px)}
+.btn-list-add{
+  padding:6px 10px;border-radius:2px;background:transparent;
+  border:1px solid var(--bdr);color:var(--sub);font-size:10px;letter-spacing:.08em;
+  cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .2s;
+}
+.btn-list-add.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.btn-list-add:not(.on):hover{border-color:var(--sky);color:var(--sky)}
+
+.tl-avoid{
+  margin-top:10px;padding:9px 12px;
+  background:rgba(224,112,80,.05);border:1px solid rgba(224,112,80,.15);border-radius:2px;
+  font-size:10px;color:var(--warn);line-height:1.8;
+  display:flex;align-items:flex-start;gap:7px;
+}
+
+/* ━━━ CONCERNS GRID ━━━ */
+.concern-section-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.concern-block{
+  background:var(--pure);border:1px solid var(--bdr);border-radius:4px;
+  padding:20px 18px;
+}
+.cb-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--bdr)}
+.cb-icon{font-size:20px}
+.cb-ttl{font-size:13px;font-weight:700;color:var(--ink)}
+.cb-sub{font-size:10px;color:var(--sub);margin-top:1px}
+.concern-item{padding:10px 0;border-bottom:1px solid var(--frost);display:flex;gap:10px;align-items:flex-start}
+.concern-item:last-child{border-bottom:none;padding-bottom:0}
+.ci-num{
+  width:20px;height:20px;border-radius:50%;background:var(--frost);
+  font-size:9px;font-weight:700;color:var(--sub);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;
+}
+.ci-body{flex:1}
+.ci-name{font-size:12px;font-weight:500;color:var(--ink);margin-bottom:2px}
+.ci-desc{font-size:10px;color:var(--sub);line-height:1.75;font-weight:300}
+.ci-ingr{
+  margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;
+}
+.ingr-tag{font-size:9px;padding:2px 7px;border-radius:1px;background:var(--frost);color:var(--mid);letter-spacing:.07em}
+.ingr-tag.avoid{background:rgba(224,112,80,.08);color:var(--warn)}
+
+/* ━━━ ITEMS CATALOG ━━━ */
+.cat-filter{
+  background:var(--pure);border-bottom:1px solid var(--bdr);padding:0 28px;
+  position:sticky;top:calc(54px + 47px);z-index:100;
+}
+.cat-filter-inner{max-width:900px;margin:0 auto;display:flex;overflow-x:auto;scrollbar-width:none}
+.cat-filter-inner::-webkit-scrollbar{display:none}
+.cf-tab{flex-shrink:0;padding:12px 18px;border:none;background:none;font-size:10px;letter-spacing:.13em;color:var(--sub);cursor:pointer;font-family:'Noto Sans JP',sans-serif;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap}
+.cf-tab:hover{color:var(--deep)}
+.cf-tab.active{color:var(--deep);border-bottom-color:var(--deep);font-weight:500}
+
+.items-controls{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.ic-left{display:flex;align-items:baseline;gap:10px}
+.ic-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:400;color:var(--ink)}
+.ic-cnt{font-size:11px;color:var(--hint)}
+.tog-wrap{display:flex;border:1px solid var(--bdr);border-radius:2px;overflow:hidden}
+.tog-btn{padding:7px 14px;border:none;background:none;font-size:10px;letter-spacing:.1em;color:var(--sub);cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .2s;white-space:nowrap}
+.tog-btn+.tog-btn{border-left:1px solid var(--bdr)}
+.tog-btn.active{background:var(--deep);color:var(--pure)}
+
+.items-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.icard{
+  background:var(--pure);border:1px solid var(--bdr);border-radius:3px;
+  padding:18px 16px;display:flex;gap:11px;transition:all .25s;
+  animation:fadeUp .4s ease both;
+}
+.icard:hover{border-color:var(--ice);box-shadow:0 5px 18px rgba(61,134,196,.08)}
+.icb{width:18px;height:18px;border:1.5px solid var(--bdr);border-radius:2px;flex-shrink:0;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.icb:hover{border-color:var(--sky)}
+.icb.on{background:var(--deep);border-color:var(--deep)}
+.icb.on::after{content:'✓';color:#fff;font-size:9px;font-weight:700}
+.ibody{flex:1;min-width:0}
+.i-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px}
+.i-tag{font-size:9px;letter-spacing:.08em;padding:2px 6px;border-radius:1px}
+.i-tag-jp{background:rgba(26,51,84,.06);color:var(--deep)}
+.i-tag-os{background:rgba(61,134,196,.08);color:var(--mid)}
+.i-tag-skin{background:rgba(176,141,90,.1);color:var(--gold)}
+.i-tag-rec{background:rgba(58,154,106,.1);color:var(--ok)}
+.i-tag-avoid{background:rgba(224,112,80,.08);color:var(--warn)}
+.i-name{font-family:'Noto Serif JP',serif;font-size:13px;font-weight:400;color:var(--ink);margin-bottom:5px;line-height:1.5}
+.i-why-t{font-size:10px;color:var(--hint);cursor:pointer;display:flex;align-items:center;gap:3px;letter-spacing:.07em;width:fit-content;transition:color .2s}
+.i-why-t:hover{color:var(--sky)}
+.i-why-t .arr{transition:transform .2s;display:inline-block}
+.i-why-t.open .arr{transform:rotate(90deg)}
+.i-why-txt{font-size:10px;line-height:1.8;color:var(--sub);margin-top:6px;padding:8px 10px;background:var(--frost);border-left:2px solid var(--ice);display:none;font-weight:300}
+.i-why-txt.open{display:block}
+.i-aff{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.istar{background:none;border:none;font-size:14px;color:var(--bdr);cursor:pointer;flex-shrink:0;padding:0;transition:all .2s}
+.istar:hover{color:var(--gold2);transform:scale(1.15)}
+.istar.on{color:var(--gold)}
+.empty-grid{grid-column:1/-1;text-align:center;padding:48px 20px;color:var(--sub);font-size:12px;line-height:2}
+.empty-grid strong{display:block;font-family:'Cormorant Garamond',serif;font-size:18px;font-style:italic;color:var(--mist);margin-bottom:6px}
+
+/* ━━━ COMMUNITY ━━━ */
+.community-layout{display:grid;grid-template-columns:1fr 1.2fr;gap:24px}
+.sform{background:var(--pure);border:1px solid var(--bdr);border-radius:4px;padding:26px;position:sticky;top:calc(54px+47px+16px)}
+.sf-ttl{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:var(--ink);margin-bottom:3px}
+.sf-sub{font-size:11px;color:var(--sub);line-height:1.85;margin-bottom:18px;font-weight:300}
+.fld{width:100%;padding:10px 12px;background:var(--bg);border:1px solid var(--bdr);border-radius:2px;font-size:12px;color:var(--text);font-family:'Noto Sans JP',sans-serif;font-weight:300;margin-bottom:9px;outline:none;transition:border-color .2s}
+.fld:focus{border-color:var(--sky);background:var(--pure)}
+.fld::placeholder{color:var(--mist)}
+textarea.fld{resize:vertical;min-height:70px}
+select.fld{appearance:none;cursor:pointer}
+.fld-r{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-sub{width:100%;padding:12px;background:var(--deep);color:var(--pure);border:none;border-radius:2px;font-size:11px;letter-spacing:.13em;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:all .25s;margin-top:2px}
+.btn-sub:hover{background:var(--mid)}
+.fnote{font-size:10px;color:var(--hint);text-align:center;margin-top:8px;line-height:1.7;font-weight:300}
+
+.sug-list{display:flex;flex-direction:column;gap:9px}
+.sug-card{background:var(--pure);border:1px solid var(--bdr);border-radius:3px;padding:15px 16px;transition:all .25s;animation:fadeUp .35s ease both}
+.sug-card:hover{border-color:var(--ice);box-shadow:0 4px 14px rgba(61,134,196,.07)}
+.sug-h{display:flex;align-items:flex-start;gap:10px}
+.sug-main{flex:1}
+.sug-name{font-family:'Noto Serif JP',serif;font-size:13px;font-weight:400;color:var(--ink);margin-bottom:3px}
+.sug-meta{font-size:10px;color:var(--hint);margin-bottom:6px;letter-spacing:.07em}
+.sug-reason{font-size:11px;color:var(--sub);line-height:1.8;font-weight:300}
+.vote-box{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0}
+.vbtn{width:38px;height:38px;border-radius:2px;border:1px solid var(--bdr);background:none;cursor:pointer;font-size:14px;transition:all .2s;display:flex;align-items:center;justify-content:center}
+.vbtn:hover{border-color:var(--sky);background:var(--frost)}
+.vbtn.voted{background:var(--deep);border-color:var(--deep);color:#fff}
+.vcnt{font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--deep);font-weight:500;line-height:1}
+.vlbl{font-size:8px;color:var(--hint);letter-spacing:.1em}
+.sug-ft{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding-top:9px;border-top:1px solid var(--bdr)}
+.snew{background:#FEF3C7;color:#D97706;font-size:9px;padding:2px 7px;border-radius:10px;font-weight:700;letter-spacing:.07em}
+.sdate{font-size:10px;color:var(--hint)}
+.sug-empty{text-align:center;padding:36px;color:var(--sub);font-size:12px;line-height:1.9}
+
+/* ━━━ MY LIST PANEL ━━━ */
+.ovl{position:fixed;inset:0;background:rgba(10,22,40,.42);backdrop-filter:blur(4px);z-index:500;opacity:0;pointer-events:none;transition:opacity .35s}
+.ovl.open{opacity:1;pointer-events:all}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);background:var(--pure);z-index:501;transform:translateX(100%);transition:transform .4s cubic-bezier(.4,0,.2,1);overflow-y:auto;border-left:1px solid var(--bdr)}
+.panel.open{transform:translateX(0)}
+.phd{position:sticky;top:0;background:var(--pure);border-bottom:1px solid var(--bdr);padding:17px 22px;display:flex;align-items:center;justify-content:space-between;z-index:10}
+.pttl{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;color:var(--ink)}
+.pcls{width:30px;height:30px;background:var(--frost);border:1px solid var(--bdr);border-radius:2px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;color:var(--sub);transition:all .2s}
+.pcls:hover{background:var(--mist)}
+.pbd{padding:22px}
+.addform{border:1px dashed rgba(61,134,196,.3);border-radius:3px;padding:18px;margin-bottom:22px;background:linear-gradient(135deg,rgba(235,243,251,.6),rgba(204,223,242,.25))}
+.af-ttl{font-size:10px;letter-spacing:.16em;color:var(--deep);font-weight:500;margin-bottom:11px}
+.btn-addp{width:100%;padding:10px;background:var(--deep);color:var(--pure);border:none;border-radius:2px;font-size:10px;letter-spacing:.13em;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:all .25s}
+.btn-addp:hover{background:var(--mid)}
+.plbl{font-size:8px;letter-spacing:.22em;color:var(--gold);margin-bottom:9px;text-transform:uppercase}
+.mit{background:var(--bg);border:1px solid var(--bdr);border-radius:2px;padding:12px 13px;margin-bottom:6px;display:flex;align-items:flex-start;gap:9px;animation:fadeUp .3s ease both}
+.mcb{width:16px;height:16px;border:1.5px solid var(--bdr);border-radius:2px;flex-shrink:0;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.mcb:hover{border-color:var(--sky)}
+.mcb.on{background:var(--deep);border-color:var(--deep)}
+.mcb.on::after{content:'✓';color:#fff;font-size:8px;font-weight:700}
+.mnm{font-family:'Noto Serif JP',serif;font-size:12px;color:var(--ink)}
+.mmm{font-size:10px;color:var(--sub);line-height:1.6;margin-top:1px}
+.mdel{background:none;border:none;color:var(--bdr);font-size:12px;cursor:pointer;flex-shrink:0;padding:0;transition:color .2s;margin-top:1px}
+.mdel:hover{color:#C05050}
+.pempty{text-align:center;padding:32px 14px;color:var(--sub)}
+.pei{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:22px;color:var(--mist);margin-bottom:6px;display:block}
+.pep{font-size:11px;line-height:1.9}
+
+footer{border-top:1px solid var(--bdr);padding:40px 28px;background:var(--ink)}
+.foot-in{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.fl-en{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--ice);letter-spacing:.18em;display:block;margin-bottom:3px}
+.fl-jp{font-size:9px;letter-spacing:.2em;color:rgba(157,197,232,.4)}
+.fcopy{font-size:10px;color:rgba(255,255,255,.24);letter-spacing:.1em}
+
+.fi{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.fi.vis{opacity:1;transform:translateY(0)}
+
+@media(max-width:640px){
+  .quiz-header{padding:20px 18px 0}
+  .quiz-body{padding:28px 16px}
+  .choice-grid.cols4{grid-template-columns:1fr 1fr}
+  .choice-grid.cols3{grid-template-columns:1fr 1fr}
+  .main-header{padding:0 16px}
+  .page-nav{padding:0 16px}
+  .wrap{padding:36px 16px}
+  .profile-banner{padding:26px 16px 20px}
+  .concern-section-grid{grid-template-columns:1fr}
+  .items-grid{grid-template-columns:1fr}
+  .community-layout{grid-template-columns:1fr}
+  .sform{position:static}
+  .cat-filter{padding:0 16px}
+  .foot-in{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════
+     QUIZ SCREEN
+══════════════════════════ -->
+<div id="quizScreen">
+  <div class="quiz-header">
+    <div>
+      <div class="quiz-logo">P<em>EAU</em></div>
+    </div>
+    <div class="quiz-progress">
+      <div class="prog-steps">
+        <div class="prog-dot active" id="pd0"></div>
+        <div class="prog-dot" id="pd1"></div>
+        <div class="prog-dot" id="pd2"></div>
+        <div class="prog-dot" id="pd3"></div>
+      </div>
+      <span class="prog-label" id="progLabel">STEP 1 / 4</span>
+    </div>
+  </div>
+
+  <div class="quiz-body">
+
+    <!-- STEP 1: AGE -->
+    <div class="quiz-step active" id="qs0">
+      <div class="q-eyebrow"><div class="q-eline"></div><span class="q-etxt">Skin Diagnosis</span></div>
+      <h2 class="q-title">年齢を<br><em>教えてください</em></h2>
+      <p class="q-sub">年齢によって皮脂分泌量・肌のターンオーバー速度・必要な成分が変わります。より正確なケアを提案するために必要な情報です。</p>
+      <div class="choice-grid cols3">
+        <button class="choice-btn" onclick="selectAge(this,'teens')"><span class="c-icon">🌱</span><span class="c-ttl">10代</span><span class="c-sub">ホルモン変動によりニキビ・過剰皮脂が起きやすい時期</span><div class="chk-mark"></div></button>
+        <button class="choice-btn" onclick="selectAge(this,'twenties')"><span class="c-icon">✨</span><span class="c-ttl">20代</span><span class="c-sub">皮脂分泌が安定してくる時期。毛穴・UVケアが重要に</span><div class="chk-mark"></div></button>
+        <button class="choice-btn" onclick="selectAge(this,'thirties')"><span class="c-icon">🌸</span><span class="c-ttl">30代</span><span class="c-sub">コラーゲン減少が始まりハリ・シミ予防が必要になる</span><div class="chk-mark"></div></button>
+        <button class="choice-btn" onclick="selectAge(this,'forties')"><span class="c-icon">🌿</span><span class="c-ttl">40代</span><span class="c-sub">エストロゲン低下により乾燥・たるみが加速する時期</span><div class="chk-mark"></div></button>
+        <button class="choice-btn" onclick="selectAge(this,'fifties')"><span class="c-icon">🌙</span><span class="c-ttl">50代以上</span><span class="c-sub">ターンオーバーが遅くなりくすみ・乾燥が深刻になる</span><div class="chk-mark"></div></button>
+      </div>
+      <div class="q-nav"><div></div><button class="btn-next" id="btn0" disabled onclick="nextStep(1)">次へ</button></div>
+    </div>
+
+    <!-- STEP 2: GENDER -->
+    <div class="quiz-step" id="qs1">
+      <div class="q-eyebrow"><div class="q-eline"></div><span class="q-etxt">Skin Diagnosis</span></div>
+      <h2 class="q-title">性別を<br><em>教えてください</em></h2>
+      <p class="q-sub">男性は皮脂分泌量が女性の約2倍。ひげ剃りによるバリア機能低下なども考慮した処方が異なります。</p>
+      <div class="choice-grid cols3">
+        <button class="choice-btn" onclick="selectGender(this,'female')"><span class="c-icon">🌷</span><span class="c-ttl">女性</span><span class="c-sub">ホルモン周期による肌変化も考慮したケアを提案</span><div class="chk-mark"></div></button>
+        <button class="choice-btn" onclick="selectGender(this,'male')"><span class="c-icon">🌊</span><span class="c-ttl">男性</span><span class="c-sub">皮脂量・毛穴・シェービング後ケアに特化した提案</span><div class="chk-mark"></div></button>
+        <button class="choice-btn" onclick="selectGender(this,'other')"><span class="c-icon">🌟</span><span class="c-ttl">回答しない</span><span class="c-sub">一般的なスキンケアを提案します</span><div class="chk-mark"></div></button>
+      </div>
+      <div class="q-nav"><button class="btn-back" onclick="prevStep(0)">← 戻る</button><button class="btn-next" id="btn1" disabled onclick="nextStep(2)">次へ</button></div>
+    </div>
+
+    <!-- STEP 3: SKIN TYPE -->
+    <div class="quiz-step" id="qs2">
+      <div class="q-eyebrow"><div class="q-eline"></div><span class="q-etxt">Skin Diagnosis</span></div>
+      <h2 class="q-title">肌タイプを<br><em>選んでください</em></h2>
+      <p class="q-sub">洗顔後、何もつけずに30分放置したときの肌状態が最も正確な判断材料です。</p>
+      <div class="choice-grid cols2" style="margin-bottom:10px">
+        <button class="choice-btn" onclick="selectSkin(this,'oily')">
+          <div class="chk-mark"></div>
+          <span class="c-icon">💧</span>
+          <span class="c-ttl" style="color:var(--oily-c)">脂性肌（オイリー）</span>
+          <span class="c-sub">全体的にテカりやすい。毛穴が目立つ。夕方になるとべたつく。ニキビができやすい。</span>
+          <div style="margin-top:8px;padding:7px 9px;background:var(--oily-bg);border-radius:2px;font-size:9px;color:var(--oily-c)">⚠️ オイルクレンジングは皮脂を増やすためNG。ゲル・フォームタイプが適切。</div>
+        </button>
+        <button class="choice-btn" onclick="selectSkin(this,'dry')">
+          <div class="chk-mark"></div>
+          <span class="c-icon">🌵</span>
+          <span class="c-ttl" style="color:var(--dry-c)">乾燥肌（ドライ）</span>
+          <span class="c-sub">洗顔後すぐ突っ張る。粉吹き・ピリつきがある。目元・口元の小じわが気になる。</span>
+          <div style="margin-top:8px;padding:7px 9px;background:var(--dry-bg);border-radius:2px;font-size:9px;color:var(--dry-c)">✅ ミルク・クリームクレンジングで皮脂を残しながら優しく洗浄するのが正解。</div>
+        </button>
+        <button class="choice-btn" onclick="selectSkin(this,'combo')">
+          <div class="chk-mark"></div>
+          <span class="c-icon">⚖️</span>
+          <span class="c-ttl" style="color:var(--combo-c)">混合肌（コンビネーション）</span>
+          <span class="c-sub">Tゾーン（おでこ・鼻）はテカるが、頬や目元は乾燥する。部位によって状態が違う。</span>
+          <div style="margin-top:8px;padding:7px 9px;background:var(--combo-bg);border-radius:2px;font-size:9px;color:var(--combo-c)">💡 部位別ケアが必要。Tゾーンと頬で保湿量を変えるのが皮膚科学的アプローチ。</div>
+        </button>
+        <button class="choice-btn" onclick="selectSkin(this,'sensitive')">
+          <div class="chk-mark"></div>
+          <span class="c-icon">🌷</span>
+          <span class="c-ttl" style="color:var(--sensitive-c)">敏感肌（センシティブ）</span>
+          <span class="c-sub">赤みや痒みが出やすい。新しいコスメを使うと反応する。季節の変わり目に荒れる。</span>
+          <div style="margin-top:8px;padding:7px 9px;background:var(--sensitive-bg);border-radius:2px;font-size:9px;color:var(--sensitive-c)">⚠️ ピーリング・レチノール・アルコール入りは炎症を悪化させるため必ず避ける。</div>
+        </button>
+        <button class="choice-btn" onclick="selectSkin(this,'normal')" style="grid-column:1/-1">
+          <div class="chk-mark"></div>
+          <span class="c-icon">🌿</span>
+          <span class="c-ttl" style="color:var(--normal-c)">普通肌（ノーマル）</span>
+          <span class="c-sub">特に問題はないが予防的なアンチエイジング・UVケアで美肌を維持したい。</span>
+        </button>
+      </div>
+      <div class="q-nav"><button class="btn-back" onclick="prevStep(1)">← 戻る</button><button class="btn-next" id="btn2" disabled onclick="nextStep(3)">次へ</button></div>
+    </div>
+
+    <!-- STEP 4: CONCERNS -->
+    <div class="quiz-step" id="qs3">
+      <div class="q-eyebrow"><div class="q-eline"></div><span class="q-etxt">Skin Diagnosis</span></div>
+      <h2 class="q-title">肌の悩みを<br><em>教えてください</em>（複数可）</h2>
+      <p class="q-sub">複数選択できます。悩みに合わせて有効成分・避けるべき成分を含めて提案します。</p>
+      <div class="concern-grid" id="concernChips"></div>
+      <div class="q-nav" style="margin-top:28px">
+        <button class="btn-back" onclick="prevStep(2)">← 戻る</button>
+        <button class="btn-result" onclick="showResult()">診断結果を見る →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     MAIN SCREEN
+══════════════════════════ -->
+<div id="mainScreen">
+
+  <!-- HEADER -->
+  <div class="main-header">
+    <div class="mh-logo">P<em>EAU</em></div>
+    <div class="mh-right">
+      <div class="mh-profile" onclick="retakeDiag()" title="診断をやり直す">
+        <div class="type-dot" id="typeDot"></div>
+        <span id="profileLabel">—</span>
+        <span style="font-size:9px;opacity:.6">やり直す</span>
+      </div>
+      <button class="btn-mylist" onclick="openPanel()">MY LIST <span class="mlist-cnt" id="badge">0</span></button>
+    </div>
+  </div>
+
+  <!-- PAGE NAV -->
+  <div class="page-nav" id="pageNav">
+    <button class="pnav-tab active" data-pg="result"    onclick="goPage('result')">📋 あなたの診断結果</button>
+    <button class="pnav-tab"        data-pg="routine"   onclick="goPage('routine')">✨ ルーティン</button>
+    <button class="pnav-tab"        data-pg="concerns"  onclick="goPage('concerns')">🔬 悩み別ケア成分</button>
+    <button class="pnav-tab"        data-pg="items"     onclick="goPage('items')">💧 アイテム一覧</button>
+    <button class="pnav-tab"        data-pg="community" onclick="goPage('community')">💬 意見箱</button>
+  </div>
+
+  <!-- ── PAGE: RESULT ── -->
+  <div class="main-page active" id="page-result">
+    <div class="profile-banner" id="profileBanner">
+      <div class="pb-deco"></div>
+      <div class="pb-inner">
+        <div class="pb-top">
+          <div>
+            <div class="pb-greeting">YOUR SKIN PROFILE</div>
+            <div class="pb-name" id="pb-name">—</div>
+            <div class="pb-tags" id="pb-tags"></div>
+          </div>
+          <button class="pb-retake" onclick="retakeDiag()">診断をやり直す</button>
+        </div>
+        <div class="skin-alert" id="skinAlert"></div>
+      </div>
+    </div>
+    <div class="wrap fi" id="resultCards"></div>
+  </div>
+
+  <!-- ── PAGE: ROUTINE ── -->
+  <div class="main-page" id="page-routine">
+    <div class="wrap fi">
+      <div class="sec-hd">
+        <div class="sec-hd-l"><span class="sec-num">01</span><h2 class="sec-ttl">あなたの<em>スキンケアルーティン</em></h2></div>
+        <span class="sec-hint" id="routineTypeLabel">—</span>
+      </div>
+      <div class="routine-sw">
+        <button class="rsw-btn active" id="rswAM" onclick="setRoutine('am')">☀️ 朝のルーティン</button>
+        <button class="rsw-btn" id="rswPM" onclick="setRoutine('pm')">🌙 夜のルーティン</button>
+      </div>
+      <div class="tl" id="timeline"></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: CONCERNS ── -->
+  <div class="main-page" id="page-concerns">
+    <div class="wrap fi">
+      <div class="sec-hd">
+        <div class="sec-hd-l"><span class="sec-num">02</span><h2 class="sec-ttl">悩み別<em>ケア成分ガイド</em></h2></div>
+        <span class="sec-hint">美容皮膚科学に基づく有効成分</span>
+      </div>
+      <div class="concern-section-grid" id="concernsGrid"></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: ITEMS ── -->
+  <div class="main-page" id="page-items">
+    <div class="cat-filter">
+      <div class="cat-filter-inner">
+        <button class="cf-tab active" onclick="setCat(this,'all')">ALL</button>
+        <button class="cf-tab" onclick="setCat(this,'cleanser')">洗顔・クレンジング</button>
+        <button class="cf-tab" onclick="setCat(this,'toner')">化粧水・美容液</button>
+        <button class="cf-tab" onclick="setCat(this,'moisture')">保湿・クリーム</button>
+        <button class="cf-tab" onclick="setCat(this,'uv')">UV・下地</button>
+        <button class="cf-tab" onclick="setCat(this,'base')">ベースメイク</button>
+        <button class="cf-tab" onclick="setCat(this,'body')">ボディ</button>
+      </div>
+    </div>
+    <div class="wrap fi" id="itemsWrap">
+      <div class="items-controls">
+        <div class="ic-left"><span class="ic-title" id="itmsTtl">おすすめアイテム</span><span class="ic-cnt" id="itmsCnt">0 items</span></div>
+        <div class="tog-wrap">
+          <button class="tog-btn active" id="togN" onclick="setTog('needed')">おすすめ</button>
+          <button class="tog-btn" id="togO" onclick="setTog('avoid')">避けるべき</button>
+        </div>
+      </div>
+      <div class="items-grid" id="iGrid"></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: COMMUNITY ── -->
+  <div class="main-page" id="page-community">
+    <div class="wrap fi">
+      <div class="sec-hd">
+        <div class="sec-hd-l"><span class="sec-num">—</span><h2 class="sec-ttl">みんなの<em>意見箱</em></h2></div>
+        <span class="sec-hint">あなたの経験をシェアしよう</span>
+      </div>
+      <div class="community-layout">
+        <div>
+          <div class="sform">
+            <div class="sf-ttl">アイテムを提案する</div>
+            <p class="sf-sub">「これも必要！」「これはなくても良かった」あなたの経験をぜひ教えてください。いいねが多いものはサイトに追加されます ✨</p>
+            <input class="fld" type="text" id="sugN" placeholder="アイテム名（例：ビタミンC化粧水）">
+            <div class="fld-r">
+              <select class="fld" id="sugCat">
+                <option value="">カテゴリ</option>
+                <option value="cleanser">洗顔・クレンジング</option>
+                <option value="toner">化粧水・美容液</option>
+                <option value="moisture">保湿・クリーム</option>
+                <option value="uv">UV・下地</option>
+                <option value="base">ベースメイク</option>
+                <option value="body">ボディ</option>
+              </select>
+              <select class="fld" id="sugSkin">
+                <option value="">肌タイプ</option>
+                <option value="oily">脂性肌</option>
+                <option value="dry">乾燥肌</option>
+                <option value="combo">混合肌</option>
+                <option value="sensitive">敏感肌</option>
+                <option value="normal">普通肌</option>
+                <option value="all">すべて</option>
+              </select>
+            </div>
+            <select class="fld" id="sugEval">
+              <option value="">評価を選択</option>
+              <option value="rec">おすすめ！</option>
+              <option value="avoid">これはNG</option>
+            </select>
+            <textarea class="fld" id="sugR" placeholder="なぜおすすめ（NG）なのか、どんな効果があったか教えてください。"></textarea>
+            <button class="btn-sub" onclick="submitSug()">投稿する</button>
+            <p class="fnote">記入されたデータのみ使用。個人情報は収集しません。</p>
+          </div>
+        </div>
+        <div><div class="sug-list" id="sugList"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="foot-in">
+      <div><span class="fl-en">PEAU</span><span class="fl-jp">あなただけのスキンケア診断</span></div>
+      <div class="fcopy">© 2025 PEAU — your skin, your story.</div>
+    </div>
+  </footer>
+</div>
+
+<!-- MY LIST PANEL -->
+<div class="ovl" id="ovl" onclick="closePanel()"></div>
+<div class="panel" id="panel">
+  <div class="phd"><h2 class="pttl">My List</h2><button class="pcls" onclick="closePanel()">✕</button></div>
+  <div class="pbd">
+    <div class="addform">
+      <div class="af-ttl">+ ADD ORIGINAL ITEM</div>
+      <input class="fld" type="text" id="addN" placeholder="アイテム名">
+      <textarea class="fld" id="addM" placeholder="メモ" style="min-height:54px"></textarea>
+      <button class="btn-addp" onclick="addMyItem()">リストに追加する</button>
+    </div>
+    <div class="plbl">SAVED ITEMS</div>
+    <div id="myListEl"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  DIAGNOSIS DATA
+// ══════════════════════════════════════════════════════
+const allConcerns=[
+  {id:'acne',      emoji:'🔴', label:'ニキビ・吹き出物',       forSkin:['oily','combo','sensitive','teens','twenties']},
+  {id:'pores',     emoji:'🕳️', label:'毛穴の開き・黒ずみ',     forSkin:['oily','combo','dry','twenties','thirties']},
+  {id:'oiliness',  emoji:'✨', label:'テカり・過剰皮脂',       forSkin:['oily','combo','male']},
+  {id:'dryness',   emoji:'🌵', label:'乾燥・かさつき',         forSkin:['dry','sensitive','forties','fifties']},
+  {id:'redness',   emoji:'🌸', label:'赤み・敏感',             forSkin:['sensitive','dry']},
+  {id:'wrinkles',  emoji:'⏳', label:'小じわ・ハリ不足',       forSkin:['dry','combo','normal','thirties','forties','fifties']},
+  {id:'spots',     emoji:'🌑', label:'シミ・くすみ',           forSkin:['thirties','forties','fifties','dry','normal']},
+  {id:'dark',      emoji:'🌑', label:'クマ・目の下',           forSkin:['dry','sensitive','thirties','forties']},
+  {id:'texture',   emoji:'🪨', label:'キメが荒い・凸凹',       forSkin:['oily','combo','thirties']},
+  {id:'barrier',   emoji:'🧱', label:'バリア機能低下',         forSkin:['sensitive','dry','fifties']},
+  {id:'shaving',   emoji:'🪒', label:'ひげ剃り後の荒れ',       forSkin:['male']},
+  {id:'hormonal',  emoji:'🌊', label:'ホルモン周期による変化', forSkin:['female','sensitive']},
+  {id:'uv',        emoji:'☀️', label:'日焼け・UV対策',         forSkin:['oily','dry','combo','sensitive','normal','twenties','thirties']},
+  {id:'brightening',emoji:'💫',label:'透明感・美白',           forSkin:['thirties','forties','fifties','normal']},
+];
+
+const typeInfo={
+  oily:     {emoji:'💧',jp:'脂性肌',      color:'var(--oily-c)',     bg:'var(--oily-bg)',     dot:'#2E7A5C'},
+  dry:      {emoji:'🌵',jp:'乾燥肌',      color:'var(--dry-c)',      bg:'var(--dry-bg)',      dot:'#7A4A2A'},
+  combo:    {emoji:'⚖️', jp:'混合肌',      color:'var(--combo-c)',    bg:'var(--combo-bg)',    dot:'#2A5A8C'},
+  sensitive:{emoji:'🌷',jp:'敏感肌',      color:'var(--sensitive-c)',bg:'var(--sensitive-bg)',dot:'#8C3A6A'},
+  normal:   {emoji:'🌿',jp:'普通肌',      color:'var(--normal-c)',   bg:'var(--normal-bg)',   dot:'#3A5A2E'},
+};
+const ageLabels={teens:'10代',twenties:'20代',thirties:'30代',forties:'40代',fifties:'50代以上'};
+const genderLabels={female:'女性',male:'男性',other:''};
+
+// ══════════════════════════════════════════════════════
+//  ROUTINE DATA (skin-type aware)
+// ══════════════════════════════════════════════════════
+const routineDB={
+  am:{
+    oily:[
+      {s:1,name:'泡洗顔 / ゲル洗顔',        must:true, why:'脂性肌は皮脂が多いが、必要以上に取り除くとリバウンドで余計に皮脂が増える。弱酸性・アミノ酸系の泡洗顔がベスト。',science:'過度な洗顔（1日3回以上・アルコール系）は皮脂腺を刺激し、皮脂分泌をさらに増加させる（反動皮脂）。',prod:'アミノ酸系泡洗顔 / BHA（サリチル酸）配合洗顔',warn:'❌ 避けるべき：オイルタイプ・クリームタイプ洗顔、石けん洗顔は皮脂バランスを崩す。',amazon:'https://www.amazon.co.jp/s?k=アミノ酸泡洗顔 脂性肌',rakuten:'https://search.rakuten.co.jp/search/mall/アミノ酸泡洗顔 脂性肌/'},
+      {s:2,name:'収れん化粧水（ノンアルコール）',must:true,why:'毛穴を引き締め、皮脂分泌をコントロール。アルコール不使用のものを選ぶこと。',science:'ハマメリスエキス・グリーンティーエキスは皮脂腺に作用してセバム産生を抑制する効果が研究で確認されている。',prod:'ハマメリス・緑茶エキス配合化粧水',warn:null,amazon:'https://www.amazon.co.jp/s?k=収れん化粧水 ノンアルコール',rakuten:'https://search.rakuten.co.jp/search/mall/収れん化粧水 ノンアルコール/'},
+      {s:3,name:'ナイアシンアミド美容液',     must:false,why:'皮脂腺のサイズを縮小させる唯一の成分と言われる。毛穴・黒ずみ・皮脂コントロールに科学的根拠あり。',science:'ナイアシンアミドは皮脂腺細胞のセバム合成酵素を阻害することで皮脂量を最大23%減少させる（複数のRCT試験で確認）。',prod:'ナイアシンアミド10〜20% 美容液（The Ordinary等）',warn:null,amazon:'https://www.amazon.co.jp/s?k=ナイアシンアミド美容液',rakuten:'https://search.rakuten.co.jp/search/mall/ナイアシンアミド美容液/'},
+      {s:4,name:'ジェル乳液（ノンコメドジェニック）',must:true,why:'保湿は必須。オイリー肌でも水分補給をしないとリバウンド皮脂が増える。オイルフリーのジェルタイプを選ぶ。',science:'ノンコメドジェニック処方は毛穴詰まりのリスクなし。ヒアルロン酸・グリセリン配合で水分のみ補給。',prod:'ノンコメドジェニック ジェル保湿 / ヒアルロン酸ジェル',warn:'❌ 避ける：ミネラルオイル・ラノリン・シリコン多量配合クリームは毛穴を詰まらせる。',amazon:'https://www.amazon.co.jp/s?k=ノンコメドジェニック ジェル保湿',rakuten:'https://search.rakuten.co.jp/search/mall/ノンコメドジェニック ジェル/'},
+      {s:5,name:'SPF50+ ウォータープルーフ UV',must:true,why:'紫外線がニキビ後色素沈着を悪化させる。皮脂吸収パウダー配合でテカリも抑制できる一石二鳥。',science:'UVA（波長320-400nm）はメラノサイトを刺激しニキビ痕の色素沈着を長期化させる。SPF50+・PA++++が必須。',prod:'皮脂吸収パウダー配合 SPF50+ UVミルク',warn:null,amazon:'https://www.amazon.co.jp/s?k=日焼け止め SPF50 皮脂コントロール',rakuten:'https://search.rakuten.co.jp/search/mall/日焼け止め SPF50 脂性肌/'},
+      {s:6,name:'テカリ防止下地（化粧する場合）',must:false,why:'シリカ配合の下地はセバムを吸収し8〜10時間テカリを防ぐ。毛穴カバー効果も高い。',science:'シリカ（二酸化ケイ素）は皮脂を物理的に吸着する。タルク配合タイプも皮脂吸収に優れる。',prod:'シリカ・タルク配合テカリ防止下地',warn:null,amazon:'https://www.amazon.co.jp/s?k=化粧下地 テカリ防止 脂性肌',rakuten:'https://search.rakuten.co.jp/search/mall/化粧下地 テカリ防止/'},
+    ],
+    dry:[
+      {s:1,name:'ミルク / クリームクレンジング兼洗顔',must:true,why:'乾燥肌の皮脂は少なく肌バリアが弱い。界面活性剤の少ないミルク洗顔で必要な皮脂を残しながら洗う。',science:'セラミドは角質細胞間脂質の約50%を占める。アルカリ性・強い界面活性剤はセラミドを溶出させ、TEWL（経皮水分蒸散量）を上昇させる。',prod:'ミルク洗顔 / セラミド配合クリーム洗顔',warn:'❌ 避ける：泡洗顔・スクラブ・クレイ洗顔は必要な皮脂を過剰に取り除く。',amazon:'https://www.amazon.co.jp/s?k=ミルク洗顔 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/ミルク洗顔 乾燥肌/'},
+      {s:2,name:'セラミド / ヒアルロン酸 化粧水',    must:true,why:'洗顔直後（60秒以内）の水分補給が重要。セラミド化粧水は肌バリアを補修しながら保湿する。',science:'セラミドNP・AP・EOSの3種類が最も肌バリア修復に効果的（皮膚科学的コンセンサス）。ヒアルロン酸は分子量で浸透深度が変わる。',prod:'セラミドNP・AP配合化粧水 or ヒアルロン酸化粧水',warn:null,amazon:'https://www.amazon.co.jp/s?k=セラミド化粧水 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/セラミド化粧水 乾燥肌/'},
+      {s:3,name:'ビタミンC美容液（低刺激処方）', must:false,why:'肌の明るさと小じわ予防に。乾燥肌には刺激が低いマグネシウムアスコルビルリン酸（MAP）配合タイプが安心。',science:'L-アスコルビン酸は最も効果が高いがpHが低く乾燥肌に刺激になる場合あり。MAP・AA2Gは穏やかで乾燥肌向け。',prod:'MAP（マグネシウムアスコルビルリン酸）配合美容液',warn:'⚠️ L-アスコルビン酸高濃度タイプは刺激になる場合あり。低濃度から開始。',amazon:'https://www.amazon.co.jp/s?k=ビタミンC美容液 乾燥肌 低刺激',rakuten:'https://search.rakuten.co.jp/search/mall/ビタミンC美容液 乾燥肌/'},
+      {s:4,name:'セラミド / スクワランクリーム', must:true,why:'水分を閉じ込める保湿クリームは乾燥肌で最も重要なステップ。セラミド＋スクワランの組み合わせが最強。',science:'スクワランは皮膚の天然皮脂に含まれ、エモリエント効果が高くコメドを形成しない。Ceramide含有クリームはTEWLを最大40%低下させる研究あり。',prod:'CeraVe保湿クリーム / セラミドNP配合クリーム',warn:null,amazon:'https://www.amazon.co.jp/s?k=セラミドクリーム 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/セラミドクリーム 乾燥肌/'},
+      {s:5,name:'ノンケミカル SPF50 日焼け止め', must:true,why:'紫外線は肌バリアを破壊しさらに乾燥を悪化させる。ノンケミカル処方は刺激が少なく乾燥肌に適している。',science:'紫外線（特にUVA）はコラーゲン分解酵素（MMP）を活性化。ノンケミカルフィルター（酸化亜鉛）は肌への浸透がなく低刺激。',prod:'酸化亜鉛ベース ノンケミカル日焼け止め SPF50+',warn:'❌ 避ける：アルコール配合の日焼け止めは乾燥を助長する。',amazon:'https://www.amazon.co.jp/s?k=ノンケミカル日焼け止め 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/ノンケミカル日焼け止め 乾燥肌/'},
+    ],
+    combo:[
+      {s:1,name:'マイルドフォーム洗顔',     must:true,why:'混合肌はTゾーンと頬で皮脂量が異なる。マイルドフォームで全体を洗い、Tゾーンのみ追加でゲルクレンザーを使う二度洗いが理想。',science:'混合肌のTゾーンはSebum Productionが頬の約3倍。一律ケアではなく部位別アプローチが皮膚科学的に有効。',prod:'弱酸性アミノ酸系泡洗顔',warn:null,amazon:'https://www.amazon.co.jp/s?k=マイルド洗顔 混合肌',rakuten:'https://search.rakuten.co.jp/search/mall/洗顔 混合肌/'},
+      {s:2,name:'バランス化粧水',           must:true,why:'ひとつの化粧水で全体に使用。軽めのテクスチャーで水分補給し、その後の保湿で部位別に調整する。',science:'混合肌にはNMF（天然保湿因子）の補給が有効。グリセリン・アミノ酸配合の中程度の化粧水が適切。',prod:'グリセリン・アミノ酸配合 バランス化粧水',warn:null,amazon:'https://www.amazon.co.jp/s?k=化粧水 混合肌 バランス',rakuten:'https://search.rakuten.co.jp/search/mall/化粧水 混合肌/'},
+      {s:3,name:'部位別保湿：Tゾーン↔頬の使い分け',must:true,why:'Tゾーン：ノンコメドジェニックジェル。頬・目元：セラミドクリーム。部位によって保湿量を変えることが混合肌ケアの核心。',science:'Same moisturizer applied uniformly worsens both oily and dry zones. Zone-specific application is evidence-based.',prod:'Tゾーン用ジェル ＋ 頬用セラミドクリーム',warn:null,amazon:'https://www.amazon.co.jp/s?k=混合肌 部位別 保湿',rakuten:'https://search.rakuten.co.jp/search/mall/保湿 混合肌 部位別/'},
+      {s:4,name:'SPF50+ 軽テクスチャー日焼け止め',must:true,why:'軽いテクスチャーで全顔に使えるタイプが混合肌に最適。下地効果のあるものならTゾーンのテカリも抑制できる。',science:'UVフィルターの皮脂への影響：化学吸収剤は皮脂に溶けテカリを増す場合あり。軽いミルクタイプが混合肌に適切。',prod:'軽量ミルクタイプ SPF50+（下地効果あり）',warn:null,amazon:'https://www.amazon.co.jp/s?k=日焼け止め 混合肌 軽い',rakuten:'https://search.rakuten.co.jp/search/mall/日焼け止め 混合肌/'},
+    ],
+    sensitive:[
+      {s:1,name:'ぬるま湯のみ or 超低刺激ミルク洗顔',must:true,why:'敏感肌の最大の敵は界面活性剤。朝は基本的にぬるま湯だけで十分。夜のみ超低刺激ミルク洗顔を使う。',science:'バリア機能が低下した肌にはTEWL（経皮水分蒸散量）が増加している。界面活性剤はさらにバリアを破壊しフレア（炎症）を誘発する。',prod:'ぬるま湯洗顔 or セラミド・スクワラン配合ミルク洗顔（無香料・無着色）',warn:'❌ 絶対に避ける：スクラブ・酵素洗顔・泡立て器・ピーリング洗顔。バリアを直接破壊する。',amazon:'https://www.amazon.co.jp/s?k=低刺激洗顔 敏感肌 無香料',rakuten:'https://search.rakuten.co.jp/search/mall/洗顔 敏感肌 低刺激/'},
+      {s:2,name:'セラミド化粧水（無香料・無防腐剤）',must:true,why:'バリア機能を修復するセラミドが最優先成分。香料・パラベン・エタノール不使用のものを厳選する。',science:'セラミド1（EON）・セラミド3（NP）・セラミド6（AP）の3種複合処方がバリア機能を最も効率的に修復する（J Clin Aesthetic Dermatol誌）。',prod:'セラミド3種複合配合 無香料化粧水（CeraVe・Vanicream等）',warn:'❌ 避ける：エタノール・香料（合成・天然問わず）・メントール・カンファー・柑橘オイル配合品。',amazon:'https://www.amazon.co.jp/s?k=セラミド化粧水 敏感肌 無香料',rakuten:'https://search.rakuten.co.jp/search/mall/セラミド化粧水 敏感肌/'},
+      {s:3,name:'セラミドバリアクリーム',   must:true,why:'保湿バリアの再建が最重要。極力成分が少なくシンプルな処方を選ぶ。重ね付けで夜も使う。',science:'角層の最外層（Stratum corneum）のバリアはセラミド・脂肪酸・コレステロールの比率で決まる。その比率を模したクリームが最も有効。',prod:'セラミド・コレステロール・脂肪酸配合バリアクリーム',warn:'❌ 避ける：精油・アロマ・ナチュラル系成分（天然でも刺激になる）・レチノール・AHA/BHA。',amazon:'https://www.amazon.co.jp/s?k=セラミドクリーム 敏感肌 無添加',rakuten:'https://search.rakuten.co.jp/search/mall/セラミドクリーム 敏感肌/'},
+      {s:4,name:'酸化亜鉛100% ノンケミカルUV',must:true,why:'化学フィルター（オキシベンゾン等）は皮膚に浸透し炎症を誘発する報告がある。物理フィルターのみの製品を選ぶ。',science:'酸化亜鉛は皮膚表面で紫外線を物理的に反射・散乱させる。皮膚浸透なし、光安定性が高く、抗炎症作用も持つ（唯一敏感肌に推奨されるUVフィルター）。',prod:'酸化亜鉛配合 ノンケミカル SPF50+（無香料）',warn:'❌ 避ける：オキシベンゾン・アボベンゾン・エンシュリン等の化学UVフィルター。敏感肌で接触性皮膚炎の報告多数。',amazon:'https://www.amazon.co.jp/s?k=酸化亜鉛 日焼け止め 敏感肌',rakuten:'https://search.rakuten.co.jp/search/mall/ノンケミカル 日焼け止め 敏感肌/'},
+    ],
+    normal:[
+      {s:1,name:'マイルドアミノ酸洗顔',     must:true,why:'普通肌はバランスが良い。マイルドな洗顔で皮脂バランスを崩さないことが重要。',science:'普通肌は皮脂量・水分量がバランスよく、過剰なスキンケアがかえってコンディションを崩す場合あり。',prod:'アミノ酸系マイルド洗顔',warn:null,amazon:'https://www.amazon.co.jp/s?k=アミノ酸洗顔 普通肌',rakuten:'https://search.rakuten.co.jp/search/mall/洗顔 普通肌/'},
+      {s:2,name:'抗酸化・保湿化粧水',       must:true,why:'普通肌の最優先ケアは「予防」。抗酸化成分入り化粧水でエイジング対策を早めに始めることを推奨。',science:'UVAは即座に細胞内活性酸素（ROS）を生成。抗酸化成分（ビタミンC・E・ナイアシンアミド）はROSを中和し光老化を防ぐ。',prod:'ビタミンC・E・フェルラ酸配合化粧水',warn:null,amazon:'https://www.amazon.co.jp/s?k=抗酸化化粧水 ビタミンC',rakuten:'https://search.rakuten.co.jp/search/mall/ビタミンC化粧水 普通肌/'},
+      {s:3,name:'軽い保湿乳液',             must:true,why:'普通肌は重すぎる保湿は不要。軽い乳液で肌の水分量を維持する程度で十分。',science:'普通肌のTEWL（経皮水分蒸散量）は正常範囲。過度な閉塞保湿は逆にバリア機能の自己修復能力を低下させる可能性。',prod:'グリセリン・NMF配合 軽量乳液',warn:null,amazon:'https://www.amazon.co.jp/s?k=乳液 普通肌 軽い',rakuten:'https://search.rakuten.co.jp/search/mall/乳液 普通肌/'},
+      {s:4,name:'SPF50+ PA++++ 日焼け止め',  must:true,why:'普通肌のスキンケアで最も投資対効果が高いのは日焼け止めの毎日使用。光老化は総紫外線量に比例する。',science:'累積UV曝露量が老化の80%を占める（光老化研究）。毎日SPF50を塗ることが最もコストパフォーマンスの高いアンチエイジングケア。',prod:'軽量 SPF50+ PA++++ 日焼け止め（下地兼用可）',warn:null,amazon:'https://www.amazon.co.jp/s?k=日焼け止め SPF50 PA++++ 毎日',rakuten:'https://search.rakuten.co.jp/search/mall/日焼け止め SPF50 PA++++ 普通肌/'},
+    ]
+  },
+  pm:{
+    oily:[
+      {s:1,name:'BHA（サリチル酸）クレンジング / ゲルクレンジング',must:true,why:'脂性肌のメイク・皮脂汚れ落としはゲルorミセラーウォーター。BHA配合は毛穴の中の皮脂プラグまで溶かしてくれる。',science:'サリチル酸（BHA）は脂溶性のため毛穴内に浸透し、コメド（面皰）を溶解する。pH3.0-4.0で最大活性。',prod:'ゲルクレンジング or BHA配合ミセラーウォーター',warn:'❌ 避ける：ミネラルオイル配合オイルクレンジングは毛穴詰まりを悪化させる。',amazon:'https://www.amazon.co.jp/s?k=ゲルクレンジング 脂性肌',rakuten:'https://search.rakuten.co.jp/search/mall/ゲルクレンジング 脂性肌/'},
+      {s:2,name:'BHAまたはAHA化粧水（週3〜4回）',must:false,why:'サリチル酸（BHA）は毛穴詰まり・ニキビ予防の最重要成分。グリコール酸（AHA）はキメを整えテクスチャー改善に。',science:'BHA 2%は閉鎖面皰・開放面皰（ブラックヘッド）の発生を有意に減少（RCT確認済）。AHA（グリコール酸）はデスモソームを溶解し角質を剥離。',prod:'サリチル酸2% BHAトナー or グリコール酸AHAトナー',warn:'⚠️ 毎日使用は刺激になる場合あり。週3〜4回から開始。必ず次の日は日焼け止めを。',amazon:'https://www.amazon.co.jp/s?k=BHA サリチル酸 化粧水 毛穴',rakuten:'https://search.rakuten.co.jp/search/mall/BHA サリチル酸 化粧水/'},
+      {s:3,name:'ナイアシンアミド美容液',   must:true,why:'夜間の皮脂産生を抑制。ニキビ後色素沈着の改善にも効果あり。肌トーン均一化でくすみ解消にもなる。',science:'ナイアシンアミド5〜10%は4週間使用でニキビ後色素沈着を有意に改善（ランダム化比較試験）。TGF-βシグナルを介しメラニン産生を抑制。',prod:'ナイアシンアミド10% 美容液',warn:null,amazon:'https://www.amazon.co.jp/s?k=ナイアシンアミド10% 美容液',rakuten:'https://search.rakuten.co.jp/search/mall/ナイアシンアミド10% 美容液/'},
+      {s:4,name:'レチノール（低濃度）または レチナール',must:false,why:'ターンオーバーを正常化し毛穴の詰まりを根本改善。週2〜3回から始め、徐々に頻度を増やす。',science:'レチノイン酸（レチノールの活性体）は真皮でコラーゲン産生を刺激し、表皮では角化を正常化して面皰形成を抑制する（FDAゴールドスタンダード成分）。',prod:'レチノール0.1〜0.3% ナイトクリーム（低濃度スタート）',warn:'⚠️ 最初は週2回、保湿後に薄く塗布。刺激（赤み・乾燥）が出たら使用頻度を下げる。日焼け止め必須。',amazon:'https://www.amazon.co.jp/s?k=レチノール ナイトクリーム 低濃度',rakuten:'https://search.rakuten.co.jp/search/mall/レチノール ナイトクリーム/'},
+      {s:5,name:'ノンコメドジェニック ナイトジェル',must:true,why:'就寝中も水分補給は必要。オイルフリー・ノンコメドジェニックのジェルで毛穴を詰まらせずに保湿。',science:'睡眠中はTEWL（経皮水分蒸散量）が増加する。水溶性保湿成分（ヒアルロン酸・グリセリン）でのみ保湿し、油性成分による毛穴詰まりを防ぐ。',prod:'ノンコメドジェニック ヒアルロン酸ナイトジェル',warn:null,amazon:'https://www.amazon.co.jp/s?k=ナイトジェル 脂性肌 ノンコメドジェニック',rakuten:'https://search.rakuten.co.jp/search/mall/ナイトジェル 脂性肌/'},
+    ],
+    dry:[
+      {s:1,name:'ミルク / バームクレンジング',must:true,why:'乾燥肌にはミルク・バームクレンジングが最適。皮脂を取りすぎずに汚れとメイクを落とす。',science:'バームは固形油脂ベースで親油性が高く、メイクをオイル交換原理で落とす。水溶性界面活性剤を最小限に抑えたものが乾燥肌に適切。',prod:'ミルククレンジング or バームクレンジング（無香料）',warn:'❌ 避ける：アルコール配合クレンジング・クレンジングシート（摩擦と界面活性剤で肌を痛める）。',amazon:'https://www.amazon.co.jp/s?k=ミルククレンジング 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/ミルククレンジング 乾燥肌/'},
+      {s:2,name:'セラミド化粧水（ハンドプレス）',must:true,why:'洗顔後60秒以内に塗布。手で優しく押さえ込むようにして角質層まで浸透させる。',science:'角層バリアの水分含有量は30〜40%が正常。乾燥肌は10〜15%まで低下。セラミドの浸透には適度な角層の水分（Hydration）が前提となる。',prod:'セラミド3種 + ヒアルロン酸配合化粧水',warn:null,amazon:'https://www.amazon.co.jp/s?k=セラミド化粧水 乾燥 浸透',rakuten:'https://search.rakuten.co.jp/search/mall/セラミド化粧水 乾燥/'},
+      {s:3,name:'レチノール（週1〜2回）',   must:false,why:'乾燥肌はターンオーバーが遅くシミ・くすみが蓄積しやすい。週1〜2回のレチノールで促進。ただし保湿後に使うことが重要。',science:'"Sandwich method"：保湿剤の後にレチノールを塗ると刺激を50%以上軽減できる（皮膚科学的に推奨の塗り方）。乾燥肌には0.025〜0.05%から開始。',prod:'レチノール0.025〜0.05% ナイトクリーム（低濃度）',warn:'⚠️ 乾燥肌はレチノールの刺激を受けやすい。必ずセラミドクリームの後に重ねる。最初は週1から。',amazon:'https://www.amazon.co.jp/s?k=レチノール 低濃度 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/レチノール 乾燥肌/'},
+      {s:4,name:'フェイスオイル（スクワラン / ローズヒップ）',must:false,why:'乾燥が特にひどい夜にオイルを重ねることでTEWLを大幅に減少させる。スクワランは最も肌に近い組成。',science:'スクワランは皮膚の天然スクワレンと同構造。コメドゼロ（毛穴詰まりなし）で高エモリエント効果。TEWLを約30%低下させる研究あり。',prod:'スクワランオイル 100% or ローズヒップオイル',warn:null,amazon:'https://www.amazon.co.jp/s?k=スクワランオイル 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/スクワランオイル 乾燥肌/'},
+      {s:5,name:'リッチナイトクリーム（セラミド・ペプチド）',must:true,why:'就寝中の皮膚の自己修復タイムに最も濃厚な保湿を届ける。ペプチド成分でコラーゲン産生も促進。',science:'成長ホルモンは睡眠時に最大分泌され、皮膚の細胞修復を促進。ペプチド（Argireline・Matrixyl等）は真皮繊維芽細胞のコラーゲン合成を刺激。',prod:'セラミド + シグナルペプチド配合ナイトクリーム',warn:null,amazon:'https://www.amazon.co.jp/s?k=ナイトクリーム セラミド ペプチド 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/ナイトクリーム セラミド 乾燥肌/'},
+    ],
+    sensitive:[
+      {s:1,name:'超低刺激ミルククレンジング（無香料）',must:true,why:'敏感肌は摩擦・界面活性剤・熱の3つでバリアが壊れる。成分数が少なく（5〜10種類程度）シンプルな処方を選ぶ。',science:'FLG（フィラグリン）遺伝子変異を持つ敏感肌では、バリア機能が先天的に低下している。外部刺激に対するTh2応答が過剰になりやすい（アトピー性皮膚炎との連続性）。',prod:'成分10種類以内 ミルククレンジング（無香料・無着色）',warn:'❌ 絶対に避ける：コットンパッドでの拭き取り（摩擦）・スチーマー（熱）・スクラブ・精油配合品。',amazon:'https://www.amazon.co.jp/s?k=クレンジング 敏感肌 低刺激 無香料',rakuten:'https://search.rakuten.co.jp/search/mall/クレンジング 敏感肌 無香料/'},
+      {s:2,name:'セラミド + コレステロール化粧水', must:true,why:'バリア機能修復のコアステップ。セラミド・コレステロール・脂肪酸の3種が揃った化粧水のみを使う。',science:'バリア機能は「セラミド：コレステロール：脂肪酸 = 1:1:1」の比率が最も再建効率が高い（Elias博士の研究）。この比率から外れると修復が遅延する。',prod:'CeraVe保湿ローション / Vanicream Moisturizing Lotion',warn:'❌ ラベンダー・ティーツリーなど「天然・植物性」でも精油は炎症を誘発するため不可。',amazon:'https://www.amazon.co.jp/s?k=CeraVe 保湿 敏感肌',rakuten:'https://search.rakuten.co.jp/search/mall/セラミド 敏感肌 バリア/'},
+      {s:3,name:'パンテノール（プロビタミンB5）美容液',must:false,why:'抗炎症・保湿・バリア修復をすべて担う。刺激がなく敏感肌に最適な唯一の活性美容液成分といっても過言ではない。',science:'パンテノール（D-パンテノール）はCoA（補酵素A）の前駆体として細胞修復に関与。抗炎症作用が確認されており、損傷した表皮細胞の増殖を促進する。',prod:'パンテノール（プロビタミンB5）5〜10%配合美容液',warn:null,amazon:'https://www.amazon.co.jp/s?k=パンテノール B5 美容液 敏感肌',rakuten:'https://search.rakuten.co.jp/search/mall/パンテノール B5 美容液 敏感肌/'},
+      {s:4,name:'シンプルバリアクリーム（就寝前・厚め塗り）',must:true,why:'就寝中のバリア修復を最大化するために、保湿クリームを厚めに塗って「スリーピングマスク」として使う。',science:'閉塞包帯（オクルーシブ包帯）療法はTEWLを90%以上低下させ、バリア修復速度を3〜5倍に加速することが確認されている。就寝時の厚塗りが最も近い応用。',prod:'ワセリン / CeraVeバリアクリームを厚めに塗布',warn:'❌ 避ける：ナイトパック・ピーリングパック・シートマスク（長時間浸漬による浸軟でバリアが弱る）。',amazon:'https://www.amazon.co.jp/s?k=バリアクリーム 敏感肌 就寝',rakuten:'https://search.rakuten.co.jp/search/mall/バリアクリーム 敏感肌 夜/'},
+    ],
+    normal:[
+      {s:1,name:'アミノ酸系クレンジング',   must:true,why:'普通肌は過度なケアは不要。シンプルなアミノ酸系クレンジングで皮脂バランスを崩さず洗浄。',science:'普通肌の皮脂量は最適値に近い。過度なクレンジングは必要な皮脂を除去しバリア機能を低下させる。',prod:'アミノ酸系マイルドクレンジング',warn:null,amazon:'https://www.amazon.co.jp/s?k=アミノ酸クレンジング 普通肌',rakuten:'https://search.rakuten.co.jp/search/mall/アミノ酸クレンジング 普通肌/'},
+      {s:2,name:'レチノール（予防的アンチエイジング）',must:false,why:'普通肌は「予防」が最重要。30代以降は特にレチノール使用開始を皮膚科医が推奨している。',science:'レチノイン酸は真皮コラーゲンの分解酵素（MMP-1、MMP-3）を抑制し、コラーゲン産生繊維芽細胞を刺激する。米FDA唯一承認のアンチエイジング外用薬。',prod:'レチノール0.1〜0.3% ナイトクリーム（週2〜3回スタート）',warn:'⚠️ 最初は週2回。刺激を感じたら頻度を落とす。翌朝は必ずSPF50を使用。',amazon:'https://www.amazon.co.jp/s?k=レチノール ナイトクリーム 普通肌',rakuten:'https://search.rakuten.co.jp/search/mall/レチノール ナイトクリーム/'},
+      {s:3,name:'ペプチド + 抗酸化美容液', must:false,why:'コラーゲン産生促進ペプチドと抗酸化成分の組み合わせで予防的なアンチエイジングケアを行う。',science:'マトリキシル（パルミトイルペンタペプチド-4）はコラーゲン産生を最大350%増加させる試験管内試験データあり。in vivoでも小じわ改善が確認。',prod:'マトリキシル / アルジレリン配合美容液',warn:null,amazon:'https://www.amazon.co.jp/s?k=ペプチド 美容液 コラーゲン',rakuten:'https://search.rakuten.co.jp/search/mall/ペプチド美容液/'},
+      {s:4,name:'軽量ナイトクリーム',       must:true,why:'就寝中の保湿維持に軽めのクリームで十分。過剰な油分は不要。',science:'普通肌は夜間のTEWLが正常範囲内。軽量クリームで水分を保持しつつ、肌の自己修復機能を妨げない保湿量が適切。',prod:'グリセリン・スクワラン配合 軽量クリーム',warn:null,amazon:'https://www.amazon.co.jp/s?k=ナイトクリーム 普通肌 軽い',rakuten:'https://search.rakuten.co.jp/search/mall/ナイトクリーム 普通肌/'},
+    ]
+  }
+};
+
+// ══════════════════════════════════════════════════════
+//  CONCERNS DATA (美容皮膚科学的成分情報)
+// ══════════════════════════════════════════════════════
+const concernDB={
+  acne:{
+    icon:'🔴',title:'ニキビ・吹き出物',sub:'Acne & Breakouts',
+    items:[
+      {name:'BHA（サリチル酸2%）',desc:'毛穴に浸透して皮脂プラグを溶解。閉鎖コメドと開放コメド両方に有効。pH3.0-4.0での使用が効果的。',ingrs:['サリチル酸2%','BHAトナー'],avoid:[]},
+      {name:'ナイアシンアミド5〜10%',desc:'皮脂産生を23%減少、炎症性ニキビにも有効。毎日使えるマイルドな成分。',ingrs:['ナイアシンアミド5%','ナイアシンアミド10%'],avoid:[]},
+      {name:'過酸化ベンゾイル2.5〜5%',desc:'ニキビ菌（C. acnes）を直接殺菌する最強成分。炎症性ニキビに速攻効果あり。',ingrs:['BPO2.5%','BPO5%'],avoid:['10%は刺激が強く乾燥肌・敏感肌には不可']},
+      {name:'レチノイン酸（レチノール）',desc:'ターンオーバー正常化で根本的な毛穴詰まりを改善。長期的なニキビ予防に最も効果的。',ingrs:['レチノール0.1%〜','アダパレン'],avoid:['妊娠中は使用禁止','日中の使用は光毒性リスク']},
+    ]
+  },
+  pores:{
+    icon:'🕳️',title:'毛穴・黒ずみ',sub:'Pores & Blackheads',
+    items:[
+      {name:'BHA（サリチル酸） + ナイアシンアミド',desc:'BHAで毛穴内の詰まりを除去、ナイアシンアミドで毛穴サイズを縮小するW効果。',ingrs:['サリチル酸2%','ナイアシンアミド10%'],avoid:[]},
+      {name:'クレイマスク（週1〜2回）',desc:'カオリン・ベントナイト配合クレイが毛穴の余分な皮脂と汚れを吸着。15分以上は逆に乾燥を招く。',ingrs:['カオリン','ベントナイト'],avoid:['乾燥肌・敏感肌に長時間使用は禁忌']},
+      {name:'レチノール（長期使用）',desc:'毛穴を形成する角質の詰まりをターンオーバー促進で根本改善。3ヶ月以上の継続使用が有効。',ingrs:['レチノール0.1%〜0.5%'],avoid:['日焼け止め必須','最初は週2回から']},
+    ]
+  },
+  dryness:{
+    icon:'🌵',title:'乾燥・かさつき',sub:'Dryness & Dehydration',
+    items:[
+      {name:'セラミド3種複合',desc:'セラミドNP・AP・EOSの3種が肌バリアを最も効率的に修復。市販品では「セラミド2・3・6-II」表記。',ingrs:['セラミドNP（セラミド2）','セラミドAP（セラミド6-II）','セラミドEOS（セラミド1）'],avoid:[]},
+      {name:'ヒアルロン酸（低分子・高分子混合）',desc:'低分子は角質層に浸透し内側から、高分子は表面で水分を保持する。両方含む製品が最効率。',ingrs:['加水分解ヒアルロン酸（低分子）','ヒアルロン酸Na（高分子）'],avoid:[]},
+      {name:'スクワラン・ホホバオイル',desc:'皮脂の天然成分に近い構造でエモリエント効果が高い。コメドゼロで乾燥肌の夜ケアに最適。',ingrs:['スクワラン100%','ホホバオイル'],avoid:['過剰使用は毛穴詰まりリスク（オイリー肌）']},
+    ]
+  },
+  redness:{
+    icon:'🌸',title:'赤み・敏感',sub:'Redness & Sensitivity',
+    items:[
+      {name:'セラミド + コレステロール + 脂肪酸',desc:'「1:1:1」比率がバリア修復最速。市販品ではCeraVe・Vanicreamが最も近い比率を実現。',ingrs:['セラミド（3種）','コレステロール','脂肪酸（パルミチン酸等）'],avoid:[]},
+      {name:'パンテノール（プロビタミンB5）5%',desc:'抗炎症＋保湿＋バリア修復のトリプル効果。刺激がなく最も安全な活性成分。',ingrs:['D-パンテノール5%','デクスパンテノール'],avoid:[]},
+      {name:'アゼライン酸10〜15%',desc:'抗炎症・美白・抗菌を兼ねる。ニキビ・酒さ・赤みに有効でレチノールが使えない敏感肌にも安全。',ingrs:['アゼライン酸10%','アゼライン酸15%'],avoid:['妊婦は要相談','高濃度は処方箋必要な国あり']},
+    ]
+  },
+  wrinkles:{
+    icon:'⏳',title:'小じわ・ハリ不足',sub:'Fine Lines & Firmness',
+    items:[
+      {name:'レチノール / レチナール（FDA唯一承認）',desc:'コラーゲン産生促進・MMP阻害による最強アンチエイジング成分。長期使用で真皮の改造が起きる。',ingrs:['レチノール0.025〜1%','レチナール0.05〜0.1%'],avoid:['妊娠中禁止','日中使用禁止','最初は週2回']},
+      {name:'マトリキシル（パルミトイルペプチド）',desc:'真皮繊維芽細胞のコラーゲン・エラスチン産生を刺激するシグナルペプチド。妊娠中も使用可能。',ingrs:['マトリキシル3000','パルミトイルトリペプチド-1'],avoid:[]},
+      {name:'ビタミンC（フェルラ酸との組み合わせ）',desc:'コラーゲン合成に不可欠。フェルラ酸との組み合わせで安定性と効果が8倍向上（研究データあり）。',ingrs:['L-アスコルビン酸15〜20%','フェルラ酸','ビタミンE'],avoid:['乾燥肌には低刺激処方を選ぶ','日焼け止め必須']},
+    ]
+  },
+  spots:{
+    icon:'🌑',title:'シミ・くすみ',sub:'Hyperpigmentation',
+    items:[
+      {name:'ナイアシンアミド + ビタミンC',desc:'ナイアシンアミドはメラノソームの移動を遮断、ビタミンCはメラニン合成を抑制。W美白が最も効果的。',ingrs:['ナイアシンアミド5〜10%','ビタミンC（各種）'],avoid:[]},
+      {name:'トランサミン（トラネキサム酸）',desc:'メラノサイト活性化シグナルを遮断する日本で最も研究された美白成分。内服との相乗効果あり。',ingrs:['トラネキサム酸2〜5%'],avoid:[]},
+      {name:'AHA（グリコール酸）ピーリング',desc:'メラニンを含む古い角質を定期的に剥離することでシミ・くすみを徐々に改善。',ingrs:['グリコール酸5〜10%','乳酸5%'],avoid:['毎日使用はNG・週2〜3回まで','翌日の日焼け止め必須']},
+    ]
+  },
+  uv:{
+    icon:'☀️',title:'UV対策・光老化予防',sub:'UV & Photoaging Prevention',
+    items:[
+      {name:'SPF50+ PA++++ の毎日使用',desc:'光老化は老化の80%を占める。毎日使用がコスト最良のアンチエイジング。2時間ごとの塗り直し推奨。',ingrs:['酸化亜鉛','酸化チタン','UVAフィルター（化学系）'],avoid:['敏感肌には物理フィルターのみを選ぶ']},
+      {name:'抗酸化成分の重ね塗り（UV下地として）',desc:'ビタミンC+E+フェルラ酸の組み合わせは日焼け止め前に塗ると光保護効果を8倍高める。',ingrs:['L-アスコルビン酸15%','ビタミンE','フェルラ酸'],avoid:[]},
+    ]
+  },
+};
+
+// ══════════════════════════════════════════════════════
+//  ITEMS CATALOG
+// ══════════════════════════════════════════════════════
+const catalog=[
+  {id:1, name:'CeraVe 保湿クリーム（セラミド3種）',why:'セラミドNP・AP・EOS配合。乾燥肌・敏感肌のバリア修復に最も費用対効果が高い製品の一つ。',cat:'moisture', skins:['dry','sensitive','combo'],o:'os',need:true,  amazon:'https://www.amazon.co.jp/s?k=CeraVe 保湿クリーム',rakuten:'https://search.rakuten.co.jp/search/mall/CeraVe 保湿クリーム/'},
+  {id:2, name:'The Ordinary ナイアシンアミド10%',  why:'ナイアシンアミド10%+亜鉛配合。皮脂コントロール・毛穴縮小・美白のコスパ最高成分。',cat:'toner',    skins:['oily','combo'],          o:'os',need:true,  amazon:'https://www.amazon.co.jp/s?k=The Ordinary ナイアシンアミド',rakuten:'https://search.rakuten.co.jp/search/mall/The Ordinary ナイアシンアミド/'},
+  {id:3, name:'コスRx AHAホワイトヘッドパワーリキッド',why:'グリコール酸7%配合。くすみ・キメの粗さを改善する角質ケア化粧水。週3回が目安。',cat:'toner',    skins:['oily','combo','normal'],  o:'os',need:true,  amazon:'https://www.amazon.co.jp/s?k=cosrx aha ホワイトヘッド',rakuten:'https://search.rakuten.co.jp/search/mall/cosrx AHA/'},
+  {id:4, name:'コスRx BHA ブラックヘッドパワーリキッド',why:'サリチル酸0.5%+ノコギリヤシ芽発酵エキス。毛穴の黒ずみ・皮脂詰まりに直接アプローチ。',cat:'toner',    skins:['oily','combo'],          o:'os',need:true,  amazon:'https://www.amazon.co.jp/s?k=cosrx bha 黒ずみ',rakuten:'https://search.rakuten.co.jp/search/mall/cosrx BHA/'},
+  {id:5, name:'スクワラン100%オイル',              why:'皮脂の天然成分に最も近いオイル。コメドゼロ・超保湿。乾燥肌の夜ケアのフタとして最適。',cat:'moisture', skins:['dry','sensitive'],       o:'os',need:true,  amazon:'https://www.amazon.co.jp/s?k=スクワランオイル 100',rakuten:'https://search.rakuten.co.jp/search/mall/スクワランオイル 100%/'},
+  {id:6, name:'ノンケミカル日焼け止め SPF50+（酸化亜鉛）',why:'酸化亜鉛ベースの物理フィルターのみ。敏感肌・乾燥肌に最も安全で推奨されるUVケア。',cat:'uv',       skins:['sensitive','dry'],       o:'jp',need:true,  amazon:'https://www.amazon.co.jp/s?k=酸化亜鉛 日焼け止め ノンケミカル',rakuten:'https://search.rakuten.co.jp/search/mall/酸化亜鉛 日焼け止め/'},
+  {id:7, name:'皮脂吸収パウダー配合 UVミルク SPF50',why:'シリカ・タルク配合で皮脂を吸着しながらUVカット。脂性肌のテカリと日焼け止めを同時解決。',cat:'uv',       skins:['oily','combo'],          o:'jp',need:true,  amazon:'https://www.amazon.co.jp/s?k=日焼け止め テカリ防止 シリカ',rakuten:'https://search.rakuten.co.jp/search/mall/日焼け止め テカリ防止 脂性肌/'},
+  {id:8, name:'ミルククレンジング（無香料・無着色）',why:'乾燥肌・敏感肌向け。必要な皮脂を残しながらメイクを落とせる唯一の正解クレンジング。',cat:'cleanser',  skins:['dry','sensitive'],       o:'jp',need:true,  amazon:'https://www.amazon.co.jp/s?k=ミルククレンジング 無香料 乾燥肌',rakuten:'https://search.rakuten.co.jp/search/mall/ミルククレンジング 無香料/'},
+  {id:9, name:'BHAゲルクレンジング（サリチル酸配合）',why:'脂性肌に特化したゲルクレンジング。サリチル酸が毛穴の皮脂を溶かしながら洗浄する。',cat:'cleanser',  skins:['oily','combo'],          o:'jp',need:true,  amazon:'https://www.amazon.co.jp/s?k=BHA ゲルクレンジング 毛穴',rakuten:'https://search.rakuten.co.jp/search/mall/ゲルクレンジング BHA 毛穴/'},
+  {id:10,name:'レチノール ナイトクリーム（低濃度）',  why:'アンチエイジング・ニキビ・毛穴改善の最重要成分。0.1〜0.3%の低濃度から開始するのが皮膚科推奨。',cat:'moisture', skins:['oily','combo','normal'],  o:'os',need:true,  amazon:'https://www.amazon.co.jp/s?k=レチノール ナイトクリーム 低濃度',rakuten:'https://search.rakuten.co.jp/search/mall/レチノール ナイトクリーム/'},
+  {id:11,name:'アルコール入りトナー（収れん化粧水）',why:'敏感肌・乾燥肌ではアルコールがバリア機能を直接破壊する。これらの肌タイプには絶対に使用しないこと。',cat:'toner',    skins:['sensitive','dry'],       o:'jp',need:false, amazon:'https://www.amazon.co.jp/s?k=収れん化粧水 無アルコール',rakuten:'https://search.rakuten.co.jp/search/mall/収れん化粧水 無アルコール/'},
+  {id:12,name:'クレイ洗顔（脂性肌以外）',             why:'カオリン・ベントナイトが必要な皮脂まで吸着してしまう。乾燥肌・敏感肌が使うとバリア機能が崩壊する。',cat:'cleanser',  skins:['dry','sensitive'],       o:'jp',need:false, amazon:'https://www.amazon.co.jp/s?k=クレイ洗顔 乾燥肌 代替',rakuten:'https://search.rakuten.co.jp/search/mall/クレイ洗顔 代替 乾燥肌/'},
+  {id:13,name:'エタノール高配合美容液',               why:'エタノール（アルコール）は短期的な清涼感があるが、角質層のセラミドを溶出させバリア機能を低下させる。',cat:'toner',    skins:['sensitive','dry'],       o:'jp',need:false, amazon:'https://www.amazon.co.jp/s?k=無アルコール 美容液 敏感肌',rakuten:'https://search.rakuten.co.jp/search/mall/無アルコール美容液/'},
+  {id:14,name:'パンテノール（B5）バリア美容液',        why:'抗炎症+保湿+バリア修復の三役をこなす敏感肌最安全成分。刺激ゼロで連日使用できる。',cat:'toner',    skins:['sensitive','dry'],       o:'os',need:true,  amazon:'https://www.amazon.co.jp/s?k=パンテノール B5 美容液',rakuten:'https://search.rakuten.co.jp/search/mall/パンテノール B5 美容液/'},
+  {id:15,name:'ミネラルファンデーション（SPF入り）',   why:'肌負担が最も少ないベースメイク。酸化亜鉛含有でUVカット兼用、敏感肌にも安心。',cat:'base',     skins:['sensitive','dry','normal'],o:'jp',need:true, amazon:'https://www.amazon.co.jp/s?k=ミネラルファンデーション SPF',rakuten:'https://search.rakuten.co.jp/search/mall/ミネラルファンデ SPF/'},
+  {id:16,name:'ノンコメドジェニック クッションファンデ',why:'脂性肌・混合肌向けの毛穴詰まりしないクッションファンデ。皮脂崩れしにくく長時間サラサラをキープ。',cat:'base',     skins:['oily','combo'],          o:'jp',need:true,  amazon:'https://www.amazon.co.jp/s?k=クッションファンデ ノンコメドジェニック',rakuten:'https://search.rakuten.co.jp/search/mall/クッションファンデ 脂性肌/'},
+];
+
+// ══════════════════════════════════════════════════════
+//  APP STATE
+// ══════════════════════════════════════════════════════
+let diagnosis={age:null,gender:null,skin:null,concerns:[]};
+let curPage='result',curRoutine='am',curCat='all',curTog='needed';
+let myList  = JSON.parse(localStorage.getItem('peau_ml') || '[]');
+let checked = JSON.parse(localStorage.getItem('peau_ck') || '[]');
+let faved   = JSON.parse(localStorage.getItem('peau_fv') || '[]');
+let sugList = JSON.parse(localStorage.getItem('peau_sg') || '[]');
+let voted   = JSON.parse(localStorage.getItem('peau_vt') || '[]');
+
+// ══════════════════════════════════════════════════════
+//  QUIZ LOGIC
+// ══════════════════════════════════════════════════════
+let curStep=0;
+function updateProgress(step){
+  for(let i=0;i<4;i++){
+    const d=document.getElementById('pd'+i);
+    d.classList.toggle('done',i<step);
+    d.classList.toggle('active',i===step);
+  }
+  document.getElementById('progLabel').textContent=`STEP ${step+1} / 4`;
+}
+function nextStep(to){
+  document.getElementById('qs'+curStep).classList.remove('active');
+  curStep=to;
+  document.getElementById('qs'+curStep).classList.add('active');
+  updateProgress(curStep);
+}
+function prevStep(to){nextStep(to)}
+function selectAge(btn,age){
+  document.querySelectorAll('#qs0 .choice-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  diagnosis.age=age;
+  document.getElementById('btn0').disabled=false;
+  // populate concerns based on age
+  populateConcerns();
+}
+function selectGender(btn,g){
+  document.querySelectorAll('#qs1 .choice-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  diagnosis.gender=g;
+  document.getElementById('btn1').disabled=false;
+  populateConcerns();
+}
+function selectSkin(btn,skin){
+  document.querySelectorAll('#qs2 .choice-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  diagnosis.skin=skin;
+  document.getElementById('btn2').disabled=false;
+  populateConcerns();
+}
+function populateConcerns(){
+  const el=document.getElementById('concernChips');
+  el.innerHTML='';
+  const filters=[diagnosis.skin,diagnosis.age,diagnosis.gender].filter(Boolean);
+  const relevant=allConcerns.filter(c=>
+    filters.length===0 || filters.some(f=>c.forSkin.includes(f))
+  );
+  (relevant.length?relevant:allConcerns).forEach(c=>{
+    const chip=document.createElement('button');
+    chip.className='concern-chip'+(diagnosis.concerns.includes(c.id)?' sel':'');
+    chip.innerHTML=`<span>${c.emoji}</span>${c.label}`;
+    chip.onclick=()=>{
+      chip.classList.toggle('sel');
+      if(chip.classList.contains('sel'))diagnosis.concerns.push(c.id);
+      else diagnosis.concerns=diagnosis.concerns.filter(x=>x!==c.id);
+    };
+    el.appendChild(chip);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  RESULT SCREEN
+// ══════════════════════════════════════════════════════
+function showResult(){
+  if(!diagnosis.skin){alert('肌タイプを選択してください（STEP 3）');return}
+  document.getElementById('quizScreen').style.display='none';
+  document.getElementById('mainScreen').style.display='block';
+  const sk=diagnosis.skin;
+  const info=typeInfo[sk];
+  // profile banner
+  document.getElementById('typeDot').style.background=info.dot;
+  document.getElementById('profileLabel').textContent=info.jp;
+  const ageL=ageLabels[diagnosis.age]||'';
+  const genL=genderLabels[diagnosis.gender]||'';
+  document.getElementById('pb-name').innerHTML=`${ageL}${genL} <em>${info.emoji} ${info.jp}</em> のあなたへ`;
+  // tags
+  const tagEl=document.getElementById('pb-tags');
+  tagEl.innerHTML='';
+  if(ageL)tagEl.innerHTML+=`<span class="pb-tag">${ageL}</span>`;
+  if(genL)tagEl.innerHTML+=`<span class="pb-tag">${genL}</span>`;
+  tagEl.innerHTML+=`<span class="pb-tag">${info.emoji} ${info.jp}</span>`;
+  diagnosis.concerns.forEach(c=>{
+    const f=allConcerns.find(x=>x.id===c);
+    if(f)tagEl.innerHTML+=`<span class="pb-tag">${f.emoji} ${f.label}</span>`;
+  });
+  // skin alert
+  const alerts={
+    oily:`<div class="sa-icon">⚠️</div><div class="sa-text"><strong>脂性肌の方へ重要な注意：</strong> オイルクレンジング・ミネラルオイル配合品は皮脂腺を刺激し症状を悪化させます。ゲル・フォームタイプの洗顔を使い、保湿は必ずノンコメドジェニック処方を選んでください。</div>`,
+    dry: `<div class="sa-icon">💧</div><div class="sa-text"><strong>乾燥肌の方へ重要な注意：</strong> スクラブ・泡立て器・熱いお湯での洗顔はセラミドを溶出させバリアを破壊します。ミルク洗顔＋セラミドクリームの組み合わせが皮膚科学的に最も推奨されるケアです。</div>`,
+    combo:`<div class="sa-icon">⚖️</div><div class="sa-text"><strong>混合肌の方へ：</strong> Tゾーンと頬で異なるケアが必要です。同じ保湿剤を全顔に一律に使うと、どちらの部位も最適なケアができません。部位別アプローチが混合肌の正解です。</div>`,
+    sensitive:`<div class="sa-icon">🚨</div><div class="sa-text"><strong>敏感肌の方へ重要な注意：</strong> レチノール・AHA/BHA・アルコール・香料（合成・天然問わず）はすべて炎症を誘発します。成分リストを必ず確認し、これらを含む製品は一切使用しないでください。</div>`,
+    normal:`<div class="sa-icon">🌿</div><div class="sa-text"><strong>普通肌の方へ：</strong> 予防的アンチエイジングが最優先。毎日のSPF50使用と30代以降のレチノール導入が、今後の肌状態を大きく左右します。</div>`,
+  };
+  document.getElementById('skinAlert').innerHTML=alerts[sk]||'';
+
+  // result cards
+  buildResultCards();
+  renderTimeline();
+  renderConcerns();
+  renderItems();
+  renderSugs();
+  document.getElementById('routineTypeLabel').textContent=info.jp+'向けルーティン';
+  // scroll anims
+  setTimeout(()=>document.querySelectorAll('.fi').forEach(el=>el.classList.add('vis')),150);
+}
+
+function retakeDiag(){
+  document.getElementById('mainScreen').style.display='none';
+  document.getElementById('quizScreen').style.display='flex';
+  // reset
+  diagnosis={age:null,gender:null,skin:null,concerns:[]};
+  curStep=0;
+  document.querySelectorAll('.quiz-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('qs0').classList.add('active');
+  document.querySelectorAll('.choice-btn').forEach(b=>b.classList.remove('sel'));
+  ['btn0','btn1','btn2'].forEach(id=>document.getElementById(id).disabled=true);
+  updateProgress(0);
+}
+
+// ══════════════════════════════════════════════════════
+//  RESULT CARDS
+// ══════════════════════════════════════════════════════
+function buildResultCards(){
+  const sk=diagnosis.skin;
+  const info=typeInfo[sk];
+  const el=document.getElementById('resultCards');
+
+  // Key insight card
+  const insightTexts={
+    oily:'皮脂過剰の根本原因は「脱水性皮脂腺刺激」。洗いすぎ→リバウンド皮脂→さらに洗う悪循環を断つことが最重要です。ナイアシンアミドとBHAを組み合わせることで皮脂産生量と毛穴サイズを同時に改善できます。',
+    dry: 'バリア機能の修復には「セラミド3種（NP・AP・EOS）+ コレステロール + 脂肪酸」の組み合わせが皮膚科学的に最も有効。この3成分が肌内部の角質細胞間脂質を補修します。洗顔後60秒以内の保湿が重要です。',
+    combo:'Tゾーンと頬で皮脂量が約3倍異なります。「全顔同じケア」は悪化の原因。Tゾーンはノンコメドジェニックジェル、頬はセラミドクリームと部位ごとに使い分けることが皮膚科学的な正解です。',
+    sensitive:'バリア機能低下の悪循環（低下→外部刺激侵入→炎症→さらに低下）を断ち切ることが優先。成分数の少ないシンプル処方を選び、セラミド+コレステロール+脂肪酸の「1:1:1処方」でバリアを段階的に修復します。',
+    normal:'普通肌の最大の敵は「何もしないこと」。光老化（UV）が老化の80%を占めます。毎日のSPF50使用と30代からのレチノール導入が、将来の肌状態を決定的に左右します。今のうちから予防投資を。',
+  };
+
+  const priorityItems={
+    oily: ['BHA（サリチル酸）でコメド除去','ナイアシンアミドで皮脂腺縮小','SPF50+（皮脂吸収パウダー配合）','ノンコメドジェニック保湿のみ'],
+    dry:  ['セラミド3種で肌バリア修復','洗顔後60秒以内の保湿','ミルク洗顔（界面活性剤を最小化）','スクワランで夜のTEWL低下'],
+    combo:['部位別ケアの徹底（Tゾーン⇔頬）','マイルド洗顔で全顔を一度洗い','Tゾーン：ジェル保湿・頬：セラミドクリーム','軽量テクスチャーのUV選択'],
+    sensitive:['バリア修復成分（セラミド+コレステロール+脂肪酸）を最優先','香料・アルコール・レチノール・AHA/BHAを全廃','成分数10種類以下のシンプル処方のみ使用','物理UVフィルター（酸化亜鉛のみ）を選択'],
+    normal:['毎日SPF50+の使用（これだけで老化の80%を予防）','30代からレチノール導入（週2回スタート）','抗酸化成分（ビタミンC・E）で光老化予防','ペプチド成分でコラーゲン産生を促進'],
+  };
+
+  el.innerHTML=`
+    <div class="sec-hd">
+      <div class="sec-hd-l"><span class="sec-num">あなたの</span><h2 class="sec-ttl"><em>スキンケア処方箋</em></h2></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div style="background:var(--pure);border:1px solid var(--bdr);border-radius:4px;padding:22px;border-top:3px solid var(--sky)">
+        <div style="font-size:10px;letter-spacing:.15em;color:var(--gold);margin-bottom:10px">DERMATOLOGY INSIGHT</div>
+        <p style="font-size:12px;line-height:2;color:var(--sub);font-weight:300">${insightTexts[sk]||''}</p>
+      </div>
+      <div style="background:var(--pure);border:1px solid var(--bdr);border-radius:4px;padding:22px;border-top:3px solid var(--gold)">
+        <div style="font-size:10px;letter-spacing:.15em;color:var(--gold);margin-bottom:10px">YOUR PRIORITY ACTIONS</div>
+        <ol style="padding-left:16px">${(priorityItems[sk]||[]).map(t=>`<li style="font-size:12px;line-height:2;color:var(--sub);font-weight:300">${t}</li>`).join('')}</ol>
+      </div>
+    </div>
+    ${diagnosis.concerns.length?`
+    <div style="margin-top:16px;background:var(--pure);border:1px solid var(--bdr);border-radius:4px;padding:22px">
+      <div style="font-size:10px;letter-spacing:.15em;color:var(--gold);margin-bottom:12px">YOUR SKIN CONCERNS</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${diagnosis.concerns.map(cid=>{const f=allConcerns.find(x=>x.id===cid);return f?`<span style="padding:6px 14px;border:1px solid var(--bdr);border-radius:24px;font-size:11px;color:var(--sub)">${f.emoji} ${f.label}</span>`:''}).join('')}
+      </div>
+    </div>`:''}
+  `;
+}
+
+// ══════════════════════════════════════════════════════
+//  ROUTINE RENDER
+// ══════════════════════════════════════════════════════
+function setRoutine(mode){
+  curRoutine=mode;
+  document.getElementById('rswAM').classList.toggle('active',mode==='am');
+  document.getElementById('rswPM').classList.toggle('active',mode==='pm');
+  renderTimeline();
+}
+
+function renderTimeline(){
+  const sk=diagnosis.skin||'normal';
+  const steps=(routineDB[curRoutine][sk])||routineDB[curRoutine].normal;
+  const el=document.getElementById('timeline');
+  el.innerHTML='';
+  steps.forEach((s,i)=>{
+    const div=document.createElement('div');div.className='tl-step';div.style.animationDelay=`${i*.08}s`;
+    const dotClass=s.warn?'warn':(s.must?'':'opt');
+    const badgeClass=s.must?'badge-must':'badge-opt';
+    const badgeLabel=s.must?'必須':'任意';
+    const inList=myList.find(m=>m.id==='rt_'+sk+'_'+curRoutine+'_'+s.s);
+    div.innerHTML=`
+      <div class="tl-dot ${dotClass}"></div>
+      <div class="tl-card ${s.warn?'card-warn':s.must?'card-ok':''}">
+        <div class="tl-meta">
+          <span class="tl-step-n">STEP ${i+1}</span>
+          <span class="badge ${badgeClass}">${badgeLabel}</span>
+        </div>
+        <div class="tl-name">${s.name}</div>
+        <div class="tl-why">${s.why}</div>
+        <div class="tl-science"><span class="tl-science-ico">🔬</span><span>${s.science}</span></div>
+        ${s.warn?`<div class="tl-avoid"><span>⚠️</span><span>${s.warn}</span></div>`:''}
+        <div class="tl-product">
+          <span class="tl-prod-txt"><span class="tl-prod-ico">💡</span>${s.prod}</span>
+          <div class="aff-links">
+            <a class="btn-amz" href="${s.amazon}" target="_blank" rel="noopener">Amazon</a>
+            <a class="btn-rkt" href="${s.rakuten}" target="_blank" rel="noopener">楽天</a>
+            <button class="btn-list-add ${inList?'on':''}" onclick="togRAdd('rt_${sk}_${curRoutine}_${s.s}','${s.name}',this)">${inList?'✓ 追加済':'+リスト'}</button>
+          </div>
+        </div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+function togRAdd(rid,name,btn){
+  if(myList.find(m=>m.id===rid)){myList=myList.filter(m=>m.id!==rid);btn.classList.remove('on');btn.textContent='+リスト';}
+  else{myList.push({id:rid,name,memo:'',done:false});btn.classList.add('on');btn.textContent='✓ 追加済';}
+  persist();
+}
+
+// ══════════════════════════════════════════════════════
+//  CONCERNS RENDER
+// ══════════════════════════════════════════════════════
+function renderConcerns(){
+  const sk=diagnosis.skin||'normal';
+  const el=document.getElementById('concernsGrid');el.innerHTML='';
+  // show user's selected concerns + skin-type relevant
+  let cids=[...diagnosis.concerns];
+  // add always-relevant for skin type
+  const typeRelevant={oily:['acne','pores','oiliness','uv'],dry:['dryness','wrinkles','uv'],combo:['pores','oiliness','uv'],sensitive:['redness','barrier','dryness'],normal:['uv','wrinkles','brightening','spots']};
+  (typeRelevant[sk]||[]).forEach(id=>{if(!cids.includes(id))cids.push(id)});
+  const unique=[...new Set(cids)].slice(0,6);
+  if(!unique.length){el.innerHTML='<p style="color:var(--sub);font-size:12px">肌の悩みが選択されていません。診断をやり直すと悩み別成分ガイドが表示されます。</p>';return}
+  unique.forEach((cid,i)=>{
+    const db=concernDB[cid];if(!db)return;
+    const block=document.createElement('div');block.className='concern-block';block.style.animationDelay=`${i*.07}s`;
+    block.innerHTML=`
+      <div class="cb-head"><span class="cb-icon">${db.icon}</span><div><div class="cb-ttl">${db.title}</div><div class="cb-sub">${db.sub}</div></div></div>
+      ${db.items.map((it,j)=>`
+        <div class="concern-item">
+          <div class="ci-num">${j+1}</div>
+          <div class="ci-body">
+            <div class="ci-name">${it.name}</div>
+            <div class="ci-desc">${it.desc}</div>
+            <div class="ci-ingr">
+              ${it.ingrs.map(g=>`<span class="ingr-tag">${g}</span>`).join('')}
+              ${it.avoid.map(g=>`<span class="ingr-tag avoid">❌ ${g}</span>`).join('')}
+            </div>
+          </div>
+        </div>`).join('')}
+    `;
+    el.appendChild(block);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  ITEMS RENDER
+// ══════════════════════════════════════════════════════
+function setCat(btn,cat){document.querySelectorAll('.cf-tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');curCat=cat;renderItems()}
+function setTog(mode){curTog=mode;document.getElementById('togN').classList.toggle('active',mode==='needed');document.getElementById('togO').classList.toggle('active',mode==='avoid');renderItems()}
+function renderItems(){
+  const sk=diagnosis.skin||'all';
+  const isRec=curTog==='needed';
+  const f=catalog.filter(i=>{
+    if(i.need!==isRec)return false;
+    if(curCat!=='all'&&i.cat!==curCat)return false;
+    if(sk!=='all'&&!i.skins.includes(sk))return false;
+    return true;
+  });
+  document.getElementById('itmsCnt').textContent=`${f.length} items`;
+  const el=document.getElementById('iGrid');el.innerHTML='';
+  if(!f.length){el.innerHTML=`<div class="empty-grid"><strong>No items found.</strong>条件を変えてお試しください。</div>`;return}
+  f.forEach((item,i)=>{
+    const isC=checked.includes(item.id),isFv=faved.includes(item.id);
+    const c=document.createElement('div');c.className='icard';c.style.animationDelay=`${i*.05}s`;
+    const skinTags=item.skins.map(s=>`<span class="i-tag i-tag-skin">${typeInfo[s]?.jp||s}</span>`).join('');
+    c.innerHTML=`
+      <div class="icb ${isC?'on':''}" onclick="togCk(${item.id},this)"></div>
+      <div class="ibody">
+        <div class="i-tags">
+          <span class="i-tag ${item.o==='os'?'i-tag-os':'i-tag-jp'}">${item.o==='os'?'🌍 海外':'🇯🇵 国内'}</span>
+          <span class="i-tag ${isRec?'i-tag-rec':'i-tag-avoid'}">${isRec?'✅ おすすめ':'❌ 避ける'}</span>
+          ${skinTags}
+        </div>
+        <div class="i-name">${item.name}</div>
+        <div class="i-why-t" onclick="togW(this)"><span class="arr">▶</span><span>${isRec?'おすすめの根拠':'避ける理由'}</span></div>
+        <div class="i-why-txt">${item.why}</div>
+        <div class="i-aff">
+          <a class="btn-amz" href="${item.amazon}" target="_blank" rel="noopener">Amazon</a>
+          <a class="btn-rkt" href="${item.rakuten}" target="_blank" rel="noopener">楽天</a>
+        </div>
+      </div>
+      <button class="istar ${isFv?'on':''}" onclick="togFv(${item.id},this)">★</button>`;
+    el.appendChild(c);
+  });
+}
+function togW(el){el.classList.toggle('open');el.nextElementSibling.classList.toggle('open')}
+function togCk(id,el){
+  el.classList.toggle('on');
+  if(el.classList.contains('on')){if(!checked.includes(id))checked.push(id);const it=catalog.find(i=>i.id===id);if(it&&!myList.find(m=>m.id===id))myList.push({id,name:it.name,memo:'',done:false});}
+  else{checked=checked.filter(c=>c!==id);myList=myList.filter(m=>m.id!==id);}
+  persist();
+}
+function togFv(id,el){el.classList.toggle('on');if(el.classList.contains('on')){if(!faved.includes(id))faved.push(id);}else faved=faved.filter(f=>f!==id);localStorage.setItem('peau_fv',JSON.stringify(faved))}
+
+// ══════════════════════════════════════════════════════
+//  PAGE NAV
+// ══════════════════════════════════════════════════════
+function goPage(pg){
+  curPage=pg;
+  document.querySelectorAll('.main-page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+pg).classList.add('active');
+  document.querySelectorAll('.pnav-tab').forEach(t=>t.classList.toggle('active',t.dataset.pg===pg));
+  window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(()=>document.querySelectorAll('.fi').forEach(el=>el.classList.add('vis')),100);
+}
+
+// ══════════════════════════════════════════════════════
+//  COMMUNITY
+// ══════════════════════════════════════════════════════
+const catLab={cleanser:'洗顔・クレンジング',toner:'化粧水・美容液',moisture:'保湿・クリーム',uv:'UV・下地',base:'ベースメイク',body:'ボディ'};
+function submitSug(){
+  const n=document.getElementById('sugN').value.trim();
+  if(!n){document.getElementById('sugN').focus();return}
+  const r=document.getElementById('sugR').value.trim();
+  if(!r){document.getElementById('sugR').focus();return}
+  const now=new Date();
+  sugList.unshift({id:Date.now(),name:n,cat:document.getElementById('sugCat').value,skin:document.getElementById('sugSkin').value,eval:document.getElementById('sugEval').value,reason:r,votes:0,date:`${now.getMonth()+1}/${now.getDate()}`});
+  localStorage.setItem('peau_sg',JSON.stringify(sugList));
+  ['sugN','sugR'].forEach(id=>document.getElementById(id).value='');
+  ['sugCat','sugSkin','sugEval'].forEach(id=>document.getElementById(id).value='');
+  renderSugs();
+}
+function voteSug(id,btn){
+  if(voted.includes(id)){voted=voted.filter(v=>v!==id);const s=sugList.find(x=>x.id===id);if(s)s.votes=Math.max(0,(s.votes||0)-1);btn.classList.remove('voted');}
+  else{voted.push(id);const s=sugList.find(x=>x.id===id);if(s)s.votes=(s.votes||0)+1;btn.classList.add('voted');}
+  localStorage.setItem('peau_sg',JSON.stringify(sugList));localStorage.setItem('peau_vt',JSON.stringify(voted));
+  renderSugs();
+}
+function renderSugs(){
+  const el=document.getElementById('sugList');
+  if(!sugList.length){el.innerHTML=`<div class="sug-empty"><span style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:22px;color:var(--mist);display:block;margin-bottom:8px">—</span><p style="font-size:12px;line-height:1.9">最初の投稿をお待ちしています！</p></div>`;return}
+  el.innerHTML='';
+  [...sugList].sort((a,b)=>(b.votes||0)-(a.votes||0)).forEach((s,i)=>{
+    const d=document.createElement('div');d.className='sug-card';d.style.animationDelay=`${i*.06}s`;
+    const skinL=typeInfo[s.skin]?typeInfo[s.skin].jp:s.skin||'—';
+    const evalL=s.eval==='rec'?'✅ おすすめ':s.eval==='avoid'?'❌ NG':'—';
+    const isV=voted.includes(s.id);
+    d.innerHTML=`
+      <div class="sug-h">
+        <div class="sug-main">
+          <div class="sug-name">${s.name}</div>
+          <div class="sug-meta">${catLab[s.cat]||'—'} ／ ${skinL} ／ ${evalL}</div>
+          <div class="sug-reason">${s.reason}</div>
+        </div>
+        <div class="vote-box">
+          <button class="vbtn ${isV?'voted':''}" onclick="voteSug(${s.id},this)">👍</button>
+          <span class="vcnt">${s.votes||0}</span>
+          <span class="vlbl">VOTE</span>
+        </div>
+      </div>
+      <div class="sug-ft">
+        <span>${i<3?'<span class="snew">NEW</span>':''}</span>
+        <span class="sdate">${s.date}</span>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  MY LIST PANEL
+// ══════════════════════════════════════════════════════
+function openPanel(){document.getElementById('ovl').classList.add('open');document.getElementById('panel').classList.add('open');renderML()}
+function closePanel(){document.getElementById('ovl').classList.remove('open');document.getElementById('panel').classList.remove('open')}
+function addMyItem(){
+  const n=document.getElementById('addN').value.trim();if(!n){document.getElementById('addN').focus();return}
+  const m=document.getElementById('addM').value.trim();
+  myList.push({id:Date.now(),name:n,memo:m,done:false});
+  document.getElementById('addN').value='';document.getElementById('addM').value='';
+  persist();renderML();
+}
+function delMyItem(id){myList=myList.filter(m=>m.id!==id);checked=checked.filter(c=>c!==id);localStorage.setItem('peau_ck',JSON.stringify(checked));persist();renderML();renderItems()}
+function togDone(id){const it=myList.find(m=>m.id===id);if(it)it.done=!it.done;persist();renderML()}
+function renderML(){
+  const el=document.getElementById('myListEl');
+  if(!myList.length){el.innerHTML=`<div class="pempty"><span class="pei">—</span><p class="pep">アイテムをチェックするか、<br>追加してください。</p></div>`;return}
+  el.innerHTML='';
+  myList.forEach(item=>{
+    const d=document.createElement('div');d.className='mit';
+    d.innerHTML=`
+      <div class="mcb ${item.done?'on':''}" onclick="togDone(${JSON.stringify(item.id)})"></div>
+      <div style="flex:1"><div class="mnm">${item.name}</div>${item.memo?`<div class="mmm">${item.memo}</div>`:''}</div>
+      <button class="mdel" onclick="delMyItem(${JSON.stringify(item.id)})">✕</button>`;
+    el.appendChild(d);
+  });
+}
+function persist(){
+  localStorage.setItem('peau_ml',JSON.stringify(myList));
+  localStorage.setItem('peau_ck',JSON.stringify(checked));
+  document.getElementById('badge').textContent=myList.length;
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+populateConcerns();
+persist();
+renderSugs();
+
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis')}),{threshold:.08});
+document.querySelectorAll('.fi').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
